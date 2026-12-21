@@ -1,5 +1,14 @@
 # Study app template
 
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-1a1c21)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3d5af1)](https://www.typescriptlang.org)
+[![Static export](https://img.shields.io/badge/output-static%20HTML-3d5af1)](#deploy-to-vercel-later-reference-only)
+[![Offline](https://img.shields.io/badge/works-offline-3d5af1)](#interactive-widgets)
+[![No backend](https://img.shields.io/badge/backend-none-3d5af1)](#quick-start)
+
+**[Use this template](https://github.com/solxire88/study-app/generate)** to start a study site for your
+next module, or read on to see what it does.
+
 Turn any university module into a clean, offline study site: lessons with live math, quizzes with
 instant feedback, exercise sheets with step-by-step solutions, cheatsheets and an exam page. You write
 plain MDX and JSON files; the app does the rest.
@@ -373,7 +382,7 @@ components/interactive/
 engine/                     the app itself: pages, layout, MDX, validation (locked)
 app/                        thin Next.js route files (locked)
 scripts/                    validate, new-chapter, reset-content, update-engine
-docs/screenshots/           the images in this README
+docs/                       the screenshots in this README and the repo's social preview image
 CLAUDE.md                   the rulebook for filling a module, for people and AI assistants
 ```
 
