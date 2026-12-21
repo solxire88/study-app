@@ -1,0 +1,39 @@
+{
+  "cards": [
+    {
+      "id": "neuron-output",
+      "front": "What does one artificial neuron compute?",
+      "back": "A weighted sum of its inputs plus a bias, passed through an activation: $y = \\sigma(w \\cdot x + b)$."
+    },
+    {
+      "id": "bias-role",
+      "front": "Why does a neuron have a bias $b$?",
+      "back": "It shifts the decision threshold. Without it, the boundary $w \\cdot x = 0$ must pass through the origin."
+    },
+    {
+      "id": "sigmoid-range",
+      "front": "Range of the sigmoid $\\sigma(z) = \\frac{1}{1 + e^{-z}}$?",
+      "back": "The open interval $(0, 1)$. $\\sigma(0) = 0.5$."
+    },
+    {
+      "id": "relu-def",
+      "front": "Define ReLU.",
+      "back": "$\\mathrm{ReLU}(z) = \\max(0, z)$. It is $0$ for negative inputs and the identity for positive ones."
+    },
+    {
+      "id": "why-activation",
+      "front": "Why do we need a non-linear activation between layers?",
+      "back": "Without it, stacked layers collapse into one linear map, so depth would add no power."
+    },
+    {
+      "id": "decision-boundary",
+      "front": "What is the decision boundary of one neuron with two inputs?",
+      "back": "A straight line, $w_1 x_1 + w_2 x_2 + b = 0$. One neuron can only separate classes that a line separates."
+    },
+    {
+      "id": "xor-limit",
+      "front": "Can a single neuron compute XOR?",
+      "back": "No. XOR is not linearly separable, so no choice of $w_1, w_2, b$ works. A hidden layer is needed."
+    }
+  ]
+}

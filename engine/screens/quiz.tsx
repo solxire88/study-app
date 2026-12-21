@@ -32,6 +32,9 @@ export function QuizScreen({ slug }: { slug: string }) {
       prompt: <Mdx source={q.prompt} file={`${where}.prompt)`} tight />,
       choices: q.choices.map((c, j) => <Mdx key={j} source={c} file={`${where}.choices[${j}])`} tight />),
       answerIndex: q.answerIndex,
+      promptSource: q.prompt,
+      answerSource: q.choices[q.answerIndex],
+      explanationSource: q.explanation,
       explanation: q.explanation ? <Mdx source={q.explanation} file={`${where}.explanation)`} tight /> : null,
     };
   });

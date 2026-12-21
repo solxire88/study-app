@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { registry } from "@/components/interactive/registry";
 import {
+  getCards,
   getCheatsheet,
   getExam,
   getExercises,
@@ -57,6 +58,11 @@ function collect(): Source[] {
       add(`${f}.prompt)`, q.prompt);
       q.choices.forEach((c, j) => add(`${f}.choices[${j}])`, c));
       add(`${f}.explanation)`, q.explanation);
+    });
+    getCards(ch.slug)?.cards.forEach((c, i) => {
+      const f = `${path.join(dir, "cards.json")} (cards[${i}]`;
+      add(`${f}.front)`, c.front);
+      add(`${f}.back)`, c.back);
     });
     addSet(path.join(dir, "td.mdx"), getExercises(ch.slug, "td"));
     addSet(path.join(dir, "tp.mdx"), getExercises(ch.slug, "tp"));

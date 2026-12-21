@@ -41,6 +41,7 @@ prerequisites: []
 Write the lesson here.
 `,
   "quiz.json": `{\n  "questions": []\n}\n`,
+  "cards.json": `{\n  "cards": []\n}\n`,
   "td.mdx": `---
 # An empty exercise list hides the TD tab. See CLAUDE.md for the exercise format.
 exercises: []
@@ -64,5 +65,5 @@ const indent = config.split("\n").find((l) => l.includes(MARKER)).match(/^\s*/)[
 const entry = `${indent}{ slug: ${JSON.stringify(slug)}, title: ${JSON.stringify(title)} },\n`;
 fs.writeFileSync(configFile, config.replace(new RegExp(`^${indent}${MARKER}`, "m"), `${entry}${indent}${MARKER}`));
 
-console.log(`\x1b[32m✔ Created content/chapters/${slug}/\x1b[0m (lesson, quiz, td, tp, cheatsheet)`);
+console.log(`\x1b[32m✔ Created content/chapters/${slug}/\x1b[0m (lesson, quiz, cards, td, tp, cheatsheet)`);
 console.log(`  Added "${title}" to content/module.config.ts`);

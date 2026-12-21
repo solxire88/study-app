@@ -1,0 +1,39 @@
+{
+  "cards": [
+    {
+      "id": "loss-purpose",
+      "front": "What does a loss function measure?",
+      "back": "How far the network's predictions are from the targets, as one number. Training tries to make it small."
+    },
+    {
+      "id": "gd-update",
+      "front": "Write the gradient descent update for a parameter $w$.",
+      "back": "$w \\leftarrow w - \\eta \\, \\dfrac{\\partial L}{\\partial w}$, where $\\eta$ is the learning rate."
+    },
+    {
+      "id": "gradient-direction",
+      "front": "Why do we subtract the gradient?",
+      "back": "The gradient points toward the steepest increase of the loss, so the opposite direction lowers it."
+    },
+    {
+      "id": "lr-too-big",
+      "front": "What happens if the learning rate is too large?",
+      "back": "Steps overshoot the minimum. The loss can oscillate or even grow."
+    },
+    {
+      "id": "lr-too-small",
+      "front": "What happens if the learning rate is too small?",
+      "back": "Training is stable but very slow, and may stall on flat regions."
+    },
+    {
+      "id": "backprop-idea",
+      "front": "What is backpropagation?",
+      "back": "A way to compute every $\\partial L / \\partial w$ by applying the chain rule backwards from the loss through each layer, reusing intermediate results."
+    },
+    {
+      "id": "chain-rule",
+      "front": "State the chain rule used in backpropagation.",
+      "back": "If $L = f(g(w))$ then $\\dfrac{\\partial L}{\\partial w} = \\dfrac{\\partial L}{\\partial g} \\cdot \\dfrac{\\partial g}{\\partial w}$."
+    }
+  ]
+}

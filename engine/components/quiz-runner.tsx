@@ -2,10 +2,12 @@
 // LOCKED (engine zone). One question per screen, instant feedback, score at the end.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, CircleCheck, CircleX, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, CircleX, Layers, RotateCcw, X } from "lucide-react";
 import { Button } from "@/engine/ui/button";
 import { cn } from "@/engine/lib/utils";
 import { MarkDoneButton } from "./actions";
+import { useNav } from "./nav-context";
+import { addMyCardFromQuiz, hasMyCard } from "@/engine/lib/cards-store";
 
 export interface RenderedQuestion {
   id: string;
@@ -13,6 +15,10 @@ export interface RenderedQuestion {
   choices: React.ReactNode[];
   answerIndex: number;
   explanation: React.ReactNode | null;
+  /** Raw MDX, used by "Add to cards". */
+  promptSource: string;
+  answerSource: string;
+  explanationSource?: string;
 }
 
 const LETTERS = "ABCDEFGHIJ";
@@ -36,6 +42,8 @@ export function QuizRunner({
   const [finished, setFinished] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
+  const { storageKey } = useNav();
+  const [, bump] = useState(0);
 
   useEffect(() => {
     if (first.current) {
@@ -181,6 +189,29 @@ export function QuizRunner({
                     {selected === q.answerIndex ? "Correct." : `Incorrect — the answer is ${LETTERS[q.answerIndex]}.`}
                   </strong>
                   {q.explanation ? <div className="mt-0.5">{q.explanation}</div> : null}
+                  {(() => {
+                    const cardId = `quiz-${slug}-${q.id}`;
+                    const added = hasMyCard(storageKey, cardId);
+                    return (
+                      <button
+                        type="button"
+                        disabled={added}
+                        onClick={() => {
+                          addMyCardFromQuiz(storageKey, {
+                            id: cardId,
+                            chapter: slug,
+                            front: q.promptSource,
+                            back: `**Answer.** ${q.answerSource}${q.explanationSource ? `\n\n${q.explanationSource}` : ""}`,
+                          });
+                          bump((n) => n + 1);
+                        }}
+                        className="mt-2 -ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
+                      >
+                        {added ? <Check className="size-3.5" aria-hidden="true" /> : <Layers className="size-3.5" aria-hidden="true" />}
+                        {added ? "In your cards" : "Add to cards"}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             ) : null}

@@ -11,6 +11,8 @@ import {
   lessonFrontmatterSchema,
   moduleConfigSchema,
   quizSchema,
+  cardsSchema,
+  type Cards,
   type ChapterRef,
   type LessonFrontmatter,
   type ModuleConfig,
@@ -101,6 +103,21 @@ export function getQuiz(slug: string): Quiz | null {
     throw new ContentError(file, `  - not valid JSON: ${(err as Error).message}`);
   }
   return parseWith(quizSchema, json, file);
+}
+
+/* ---------------- cards (global deck) ---------------- */
+
+export function getCards(slug: string): Cards | null {
+  const file = chapterFile(slug, "cards.json");
+  const raw = readIfExists(file);
+  if (raw === null) return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (err) {
+    throw new ContentError(file, `  - not valid JSON: ${(err as Error).message}`);
+  }
+  return parseWith(cardsSchema, json, file);
 }
 
 /* ---------------- exercises (td / tp / exam) ---------------- */
@@ -228,6 +245,7 @@ export function validateAllContent(): { errors: string[]; warnings: string[] } {
     }
     attempt(() => getLesson(ch.slug) ?? warnings.push(`${ch.slug}: lesson.mdx missing`));
     attempt(() => getQuiz(ch.slug) ?? warnings.push(`${ch.slug}: quiz.json missing`));
+    attempt(() => getCards(ch.slug));
     attempt(() => getExercises(ch.slug, "td"));
     attempt(() => getExercises(ch.slug, "tp"));
     attempt(() => getCheatsheet(ch.slug));

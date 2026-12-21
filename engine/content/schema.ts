@@ -102,3 +102,26 @@ export type ExerciseInput = z.infer<typeof exerciseSchema>;
 
 /* ---------- cheatsheet.mdx frontmatter ---------- */
 export const cheatsheetFrontmatterSchema = z.object({ title: z.string().optional() });
+
+/* ---------- cards.json (STRICT: the global deck is built from it) ---------- */
+export const cardSchema = z
+  .object({
+    id: z.string().min(1, "id is required (stable, kebab-case): saved progress is keyed by it"),
+    front: z.string().min(1, "front is required"),
+    back: z.string().min(1, "back is required"),
+    tags: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+
+export const cardsSchema = z
+  .object({ cards: z.array(cardSchema) })
+  .strict()
+  .superRefine((deck, ctx) => {
+    const seen = new Set<string>();
+    deck.cards.forEach((c, i) => {
+      if (seen.has(c.id)) ctx.addIssue({ code: "custom", path: ["cards", i, "id"], message: `duplicate id "${c.id}"` });
+      seen.add(c.id);
+    });
+  });
+export type Card = z.infer<typeof cardSchema>;
+export type Cards = z.infer<typeof cardsSchema>;

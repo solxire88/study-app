@@ -43,6 +43,7 @@ content/
   chapters/<slug>/
     lesson.mdx              # frontmatter + MDX body
     quiz.json               # STRICT: validated, build fails if wrong
+    cards.json              # STRICT: flashcards for the global /cards deck
     td.mdx                  # optional exercises (frontmatter only + optional intro)
     tp.mdx                  # optional exercises
     cheatsheet.mdx          # formula cards and notes
@@ -53,6 +54,7 @@ chapter to `module.config.ts`. Slugs are kebab-case. Run `npm run validate` afte
 
 Visibility rules:
 - Lesson, quiz and cheatsheet always appear and show a placeholder when they are empty.
+- `cards.json` feeds the module-wide `/cards` page (not a chapter tab). A chapter without cards is simply absent from the deck.
 - TD/TP appear only when they contain at least one exercise. Delete the file or leave
   `exercises: []` to hide them.
 - `/exam` lists `content/exam.mdx` plus the TD/TP exercises of chapters marked `examEligible: true`.
@@ -113,6 +115,29 @@ Do not put an `# h1` in the body: the page renders the title itself.
 - `prompt` is required, `choices` needs at least 2 entries, and `answerIndex` is a 0-based integer
   within range. `id` (unique) and `explanation` are optional. No other keys are allowed.
 - Strings are MDX, so math works. In JSON, **double every backslash**: `"\\frac{1}{2}"`.
+
+### cards.json (strict)
+
+```json
+{
+  "cards": [
+    {
+      "id": "sigmoid-range",
+      "front": "Range of the sigmoid?",
+      "back": "$(0, 1)$",
+      "tags": ["activation"]
+    }
+  ]
+}
+```
+
+- `id` (required, unique in the file, kebab-case), `front` and `back` (MDX strings, math works) are required.
+  `tags` is optional. No other keys.
+- **Never rename or reuse an `id` once the module ships**: the learner's progress and hidden cards are keyed by it.
+- Each card must make sense alone, because `/cards` mixes the chapters the learner selects.
+- The learner can hide cards, add their own and export a backup. All of that stays in the browser (localStorage);
+  the content files are never changed by the app.
+- In JSON, double every backslash, as in `quiz.json`.
 
 ### td.mdx / tp.mdx / exam.mdx
 
@@ -242,12 +267,13 @@ read the source, map what it covers, write the file, run the checks, look at the
 | --- | --- | --- | --- |
 | `lesson.mdx` | `study-app-lesson` | `study-app-lesson-writer` | `lecture/` |
 | `quiz.json` | `study-app-quiz` | `study-app-quiz-writer` | `lecture/`, `exams/` (style only) |
+| `cards.json` | `study-app-cards` | `study-app-cards-writer` | `lecture/` |
 | `td.mdx` | `study-app-td` | `study-app-td-writer` | `td/`, `solution/` |
 | `tp.mdx` | `study-app-tp` | `study-app-tp-writer` | `tp/` |
 | `cheatsheet.mdx` | `study-app-cheatsheet` | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
 | LaTeX PDF of a TD | `solve-td` | none | `td/`, `lecture/` |
 
-Order per chapter: lesson first, then quiz, TD, TP and cheatsheet (they read the finished lesson).
+Order per chapter: lesson first, then quiz, cards, TD, TP and cheatsheet (they read the finished lesson).
 Each skill starts with a "Module settings" block: edit it in a clone to match the course (folders, language,
 lab format). Keep the method below it. Agents never edit the locked zones, deploy, commit or push.
 

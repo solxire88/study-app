@@ -58,6 +58,16 @@ right. Mark a chapter as done when you have finished it.
 
 ![A lesson page: chapter text, a live neuron playground and the table of contents](docs/screenshots/lesson.png)
 
+### Cards
+
+One deck for the whole module. Each chapter can ship a `cards.json`; the **Cards** page mixes the chapters
+you pick. Flip a card, then mark it missed or knew it. Missed cards come back later in the round, and a
+simple three-box schedule retires cards you have got right twice. You can remove any card, add your own
+(math works) or add a quiz question to your deck from the quiz page, and export everything as a backup.
+Your choices and progress stay in the browser.
+
+![The Cards page: a card turned over, with Missed and Knew it buttons](docs/screenshots/cards.png)
+
 ### Quizzes
 
 One question per screen, instant feedback with an explanation, and a score at the end. A wrong answer
@@ -185,7 +195,7 @@ npm run new-chapter ip-addressing "IP addressing"
 npm run new-chapter routing "Routing"
 ```
 
-Each command creates `content/chapters/<slug>/` with an empty lesson, quiz, TD, TP and cheatsheet, and
+Each command creates `content/chapters/<slug>/` with an empty lesson, quiz, cards, TD, TP and cheatsheet, and
 adds the chapter to `module.config.ts`, in order.
 
 ### 4. Write the content, by hand or with an AI assistant
@@ -236,6 +246,7 @@ then ask Claude Code to run an agent for one chapter at a time:
 | --- | --- | --- |
 | Lesson | `study-app-lesson-writer` | `lecture/` |
 | Quiz | `study-app-quiz-writer` | `lecture/`, `exams/` (style only) |
+| Cards | `study-app-cards-writer` | `lecture/` |
 | TD with step-by-step solutions | `study-app-td-writer` | `td/`, `solution/` |
 | TP from a lab notebook | `study-app-tp-writer` | `tp/` |
 | Cheatsheet | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
@@ -244,7 +255,7 @@ then ask Claude Code to run an agent for one chapter at a time:
 Use the study-app-lesson-writer agent on the chapter "routing".
 ```
 
-Do the lesson first, since the quiz and cheatsheet read it. Each agent reads the source page by page,
+Do the lesson first, since the quiz, cards and cheatsheet read it. Each agent reads the source page by page,
 lists everything it must cover, writes the file, runs `typecheck`, `validate` and `build`, checks the page
 in a browser, and ends with a short report of what it covered, what it left out and what it could not read.
 There is also a `solve-td` skill that turns a TD into a LaTeX PDF.
@@ -295,6 +306,7 @@ content/
   chapters/<slug>/
     lesson.mdx              frontmatter + MDX body
     quiz.json               questions (strictly validated)
+    cards.json              flashcards for the module-wide deck (strictly validated)
     td.mdx                  optional exercises
     tp.mdx                  optional exercises
     cheatsheet.mdx          formula cards and notes

@@ -1,7 +1,7 @@
 "use client";
 // LOCKED (engine zone). Desktop sidebar + the same navigation reused inside the mobile drawer.
 import Link from "next/link";
-import { BookMarked, Check, ClipboardCheck, List } from "lucide-react";
+import { BookMarked, Check, ClipboardCheck, Layers, List } from "lucide-react";
 import { useNav, type ClientNavChapter } from "./nav-context";
 import { useActiveRoute } from "./use-active-route";
 import { ThemeToggle } from "./theme";
@@ -87,6 +87,9 @@ export function SidebarContent() {
           </li>
           <li>
             <TopLink href="/exam/" active={path === "/exam/"} icon={ClipboardCheck}>Exam</TopLink>
+          </li>
+          <li>
+            <TopLink href="/cards/" active={path === "/cards/"} icon={Layers}>Cards</TopLink>
           </li>
           <li>
             <TopLink href="/formulas/" active={path === "/formulas/"} icon={BookMarked}>All formulas</TopLink>
