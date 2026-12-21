@@ -1,5 +1,9 @@
 # Study app template
 
+<p align="center">
+  <img src="docs/banner.png" alt="Your course, turned into a study site. Five steps per chapter: read the lesson, check with a quiz, work the exercises, revise the formulas, sit the exam. Plus interactive widgets, light, dark and phone layouts, static offline output, and a rulebook for AI conversion of slides and PDFs.">
+</p>
+
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-1a1c21)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3d5af1)](https://www.typescriptlang.org)
 [![Static export](https://img.shields.io/badge/output-static%20HTML-3d5af1)](#deploy-to-vercel-later-reference-only)
@@ -15,8 +19,6 @@ plain MDX and JSON files; the app does the rest.
 
 Each copy of this repo holds **one module**. It ships with a small sample module, "Deep Learning", so
 you can see everything working before you write a line of your own.
-
-![A lesson page: chapter text, a live neuron playground and the table of contents](docs/screenshots/lesson.png)
 
 - **Any subject.** Maths, networking, law, biology: if it fits in text, tables, formulas and exercises,
   it fits here. Content can be in any language (`lang: "fr"`, `"en"`, `"pt-BR"`...).
@@ -52,7 +54,9 @@ Every chapter with its lesson, quiz, exercises and cheatsheet, plus your progres
 
 Markdown with headings, tables, inline and display math (KaTeX), learning objectives, prerequisites,
 a TL;DR and an estimated reading time. Every `##` and `###` heading feeds the table of contents on the
-right (see the screenshot at the top). Mark a chapter as done when you have finished it.
+right. Mark a chapter as done when you have finished it.
+
+![A lesson page: chapter text, a live neuron playground and the table of contents](docs/screenshots/lesson.png)
 
 ### Quizzes
 
@@ -135,7 +139,7 @@ then the update, with every equation shown live.
 
 ![Backpropagation widget during the backward pass](docs/screenshots/widget-backprop.png)
 
-The fifth, **Neuron playground**, is the one in the lesson screenshot at the top. The source of all five
+The fifth, **Neuron playground**, is the one in the [lesson screenshot](#lessons) above. The source of all five
 is in `components/interactive/samples/`; read it as worked examples when you write your own.
 
 ## Quick start
@@ -382,7 +386,7 @@ components/interactive/
 engine/                     the app itself: pages, layout, MDX, validation (locked)
 app/                        thin Next.js route files (locked)
 scripts/                    validate, new-chapter, reset-content, update-engine
-docs/                       the screenshots in this README and the repo's social preview image
+docs/                       the banner and screenshots in this README, and the social preview image
 CLAUDE.md                   the rulebook for filling a module, for people and AI assistants
 ```
 
