@@ -1,6 +1,7 @@
 // LOCKED (engine zone). Engine-owned MDX components: layout primitives for content authors.
 // Widgets that add *behaviour* live in /components/interactive instead.
 import katex from "katex";
+import { CodeBlock } from "@/engine/components/code-block";
 
 function tex(src: string, displayMode: boolean) {
   return katex.renderToString(src, { displayMode, throwOnError: false, strict: "ignore", output: "htmlAndMathml" });
@@ -67,6 +68,7 @@ export const baseComponents = {
   Cards,
   Card,
   Note,
+  pre: CodeBlock,
   table: (props: React.ComponentProps<"table">) => (
     <div className="table-wrap">
       <table {...props} />

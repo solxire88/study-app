@@ -23,6 +23,7 @@ function renderSet(set: ExerciseSet, file: string): RenderedExercise[] {
     hints: ex.hints.map((h, i) => <Mdx key={i} source={h} file={`${file} (${ex.id}.hints[${i}])`} tight />),
     steps: ex.solutionSteps.map((s, i) => <Mdx key={i} source={s} file={`${file} (${ex.id}.solutionSteps[${i}])`} tight />),
     finalAnswer: ex.finalAnswer ? <Mdx source={ex.finalAnswer} file={`${file} (${ex.id}.finalAnswer)`} tight /> : null,
+    finalAnswerSource: ex.finalAnswer,
   }));
 }
 
@@ -36,7 +37,7 @@ export function ExerciseScreen({ slug, kind }: { slug: string; kind: ExerciseKin
   const both = sections.includes("td") && sections.includes("tp");
 
   return (
-    <div className="mx-auto max-w-[1100px] px-5 py-6 sm:px-8 lg:px-11 lg:py-[34px]">
+    <div className="mx-auto max-w-[1320px] px-5 py-6 sm:px-8 lg:px-11 lg:py-[34px]">
       <div className="mb-[18px] flex flex-wrap items-center gap-3">
         <span className="text-[12.5px] text-muted-foreground">Chapter {String(ref.index + 1).padStart(2, "0")} ·</span>
         {both ? (
@@ -63,7 +64,7 @@ export function ExerciseScreen({ slug, kind }: { slug: string; kind: ExerciseKin
         {ref.title} — {kind.toUpperCase()}
       </h1>
       {set.intro ? <Mdx source={set.intro} file={file} className="mb-6 max-w-3xl" /> : null}
-      <ExerciseBrowser groups={[{ exercises: renderSet(set, file) }]} />
+      <ExerciseBrowser groups={[{ exercises: renderSet(set, file) }]} scope={`${kind}:${slug}`} kind={kind} />
     </div>
   );
 }
@@ -92,11 +93,11 @@ export function ExamScreen() {
   const intro = getExam()?.intro;
 
   return (
-    <div className="mx-auto max-w-[1100px] px-5 py-6 sm:px-8 lg:px-11 lg:py-[34px]">
+    <div className="mx-auto max-w-[1320px] px-5 py-6 sm:px-8 lg:px-11 lg:py-[34px]">
       <PageHeader eyebrow="Module · Exam" title="Exam" meta="Exam-style exercises with step-by-step solutions." />
       {intro ? <Mdx source={intro} file={rel("exam.mdx")} className="mb-6 max-w-3xl" /> : null}
       {groups.length ? (
-        <ExerciseBrowser groups={groups} />
+        <ExerciseBrowser groups={groups} scope="exam" kind="exam" />
       ) : (
         <EmptyState>
           No exam exercises yet. Add them to <code>content/exam.mdx</code> or set <code>examEligible: true</code> on a chapter.
