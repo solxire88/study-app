@@ -1,0 +1,40 @@
+{
+  "questions": [
+    {
+      "id": "mse-zero",
+      "prompt": "When is the MSE loss equal to 0?",
+      "choices": [
+        "When the learning rate is 0",
+        "When every prediction equals its target",
+        "When the weights are all 0",
+        "Never"
+      ],
+      "answerIndex": 1,
+      "explanation": "Each squared error $(\\hat{y}_i - y_i)^2$ is 0 only when $\\hat{y}_i = y_i$."
+    },
+    {
+      "id": "gd-direction",
+      "prompt": "Gradient descent moves a weight…",
+      "choices": [
+        "in the direction of the gradient",
+        "randomly",
+        "towards 0",
+        "against the gradient"
+      ],
+      "answerIndex": 3,
+      "explanation": "The gradient points uphill, so $w \\leftarrow w - \\eta \\, \\partial L / \\partial w$ goes downhill."
+    },
+    {
+      "id": "lr-too-big",
+      "prompt": "What usually happens if the learning rate $\\eta$ is far too large?",
+      "choices": [
+        "The loss can oscillate or diverge",
+        "Training converges faster and more precisely",
+        "The gradient becomes 0",
+        "Nothing changes"
+      ],
+      "answerIndex": 0,
+      "explanation": "Steps overshoot the minimum, so the loss bounces around or grows."
+    }
+  ]
+}

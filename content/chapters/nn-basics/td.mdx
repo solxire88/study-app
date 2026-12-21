@@ -1,0 +1,22 @@
+---
+exercises:
+  - id: forward-2-input
+    title: Forward pass of a 2-input neuron
+    statement: |
+      A neuron has inputs $x = (1, 2)$, weights $W = (0.5, -0.25)$, bias $b = 0.5$ and a sigmoid activation.
+
+      Compute its output $y$.
+    hints:
+      - Start with the weighted sum $z = Wx + b$.
+      - $\sigma(z) = \frac{1}{1 + e^{-z}}$ and $e^{-0.5} \approx 0.607$.
+    solutionSteps:
+      - |
+        **Weighted sum.** $Wx = 0.5 \cdot 1 + (-0.25) \cdot 2 = 0.5 - 0.5 = 0$.
+      - |
+        **Add the bias.** $z = Wx + b = 0 + 0.5 = 0.5$.
+      - |
+        **Exponential.** $e^{-0.5} \approx 0.607$.
+      - |
+        **Activation.** $y = \sigma(0.5) = \frac{1}{1 + 0.607} \approx 0.622$.
+    finalAnswer: $y \approx 0.622$
+---

@@ -1,0 +1,30 @@
+{
+  "questions": [
+    {
+      "id": "neuron-output",
+      "prompt": "What does a single neuron compute?",
+      "choices": [
+        "$\\sigma(Wx + b)$",
+        "$Wx$ only",
+        "$\\sigma(x) + b$",
+        "$W \\cdot b$"
+      ],
+      "answerIndex": 0,
+      "explanation": "A weighted sum of the inputs plus a bias, passed through an activation $\\sigma$."
+    },
+    {
+      "id": "sigmoid-range",
+      "prompt": "What is the range of the sigmoid function?",
+      "choices": ["$[0, \\infty)$", "$(-1, 1)$", "$(0, 1)$", "$(-\\infty, \\infty)$"],
+      "answerIndex": 2,
+      "explanation": "$\\sigma(z) = 1 / (1 + e^{-z})$ approaches 0 and 1 but never reaches them."
+    },
+    {
+      "id": "relu-negative",
+      "prompt": "What is $\\text{ReLU}(-3)$?",
+      "choices": ["$-3$", "$0$", "$3$", "$0.05$"],
+      "answerIndex": 1,
+      "explanation": "ReLU returns $\\max(0, z)$, so every negative input becomes 0."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+---
+exercises:
+  - id: implement-sigmoid
+    title: Implement sigmoid
+    statement: |
+      Write a function `sigmoid(z)` that returns $\frac{1}{1 + e^{-z}}$. Check that `sigmoid(0)` is `0.5`.
+    hints:
+      - "In JavaScript, $e^{x}$ is `Math.exp(x)`."
+    solutionSteps:
+      - |
+        **Translate the formula.**
+
+        ```js
+        const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+        ```
+      - |
+        **Check.** `sigmoid(0)` gives `1 / (1 + 1) = 0.5`.
+    finalAnswer: "`sigmoid(0) === 0.5`"
+  - id: implement-forward
+    title: Implement a forward pass
+    statement: |
+      Write `forward(x, w, b)` that returns $\sigma(w \cdot x + b)$ for arrays `x` and `w` of the same length.
+      Test it with `x = [1, 2]`, `w = [0.5, -0.25]`, `b = 0.5`.
+    hints:
+      - Compute the dot product with a loop or `reduce`.
+      - Reuse your `sigmoid` from the previous exercise.
+    solutionSteps:
+      - |
+        **Dot product.**
+
+        ```js
+        const dot = (a, b) => a.reduce((s, ai, i) => s + ai * b[i], 0);
+        ```
+      - |
+        **Forward pass.**
+
+        ```js
+        const forward = (x, w, b) => sigmoid(dot(w, x) + b);
+        ```
+      - |
+        **Test.** `forward([1, 2], [0.5, -0.25], 0.5)` gives `0.6225`, the same as the TD.
+    finalAnswer: "`0.6225`"
+---
+
+Try your code in the playground before opening the solution.
+
+<CodePlayground title="Scratchpad">
+```js
+const sigmoid = (z) => {
+  // your code here
+};
+
+console.log(sigmoid(0));
+```
+</CodePlayground>

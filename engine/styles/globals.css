@@ -1,0 +1,373 @@
+/* LOCKED (engine zone). Design tokens + document typography. Identical in every clone. */
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   ACCENT — the ONE colour knob. --accent-base recolours the whole app
+   (links, buttons, active nav, progress bars, focus rings, soft tints,
+   dark-mode accent). Everything else is neutral.
+   Per clone, set `accent` in content/module.config.ts (the layout injects it
+   on <html>) instead of editing this default.
+   ========================================================================== */
+:root {
+  --accent-base: #3d5af1;
+}
+
+:root {
+  --background: #ffffff;
+  --sidebar: #f6f7f9;
+  --foreground: #1a1c21;
+  --muted-foreground: #646b78;
+  --border: #e7e9ee;
+  --subtle: #f7f8fa; /* formula blocks, code, solution surfaces */
+  --muted: #f2f3f6; /* quiz letter keys, segmented-control track */
+  --prose: #363b45; /* long-form paragraph text (slightly softer than --foreground) */
+
+  --accent: var(--accent-base);
+  --accent-foreground: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent-base) 9%, #ffffff); /* ≈ #EEF1FE */
+  --accent-border: color-mix(in srgb, var(--accent) 18%, var(--background)); /* ≈ #DDE3FB */
+  --accent-faint: color-mix(in srgb, var(--accent) 3%, var(--background)); /* ≈ #FBFCFF */
+
+  --correct: #1a7f4b;
+  --correct-soft: #e9f7ee;
+  --wrong: #ce3b34;
+  --wrong-soft: #fbeae8;
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0f1319;
+  --sidebar: #151a22;
+  --foreground: #e7eaef;
+  --muted-foreground: #9ba4b2;
+  --border: #252c37;
+  --subtle: #161b23;
+  --muted: #1b222c;
+  --prose: #b6bdc9;
+
+  --accent: color-mix(in srgb, var(--accent-base) 63%, #ffffff); /* ≈ #8696FF */
+  --accent-foreground: #0f1319;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, #0f1319); /* ≈ #1B2234 */
+  --accent-border: color-mix(in srgb, var(--accent) 20%, var(--background)); /* ≈ #2A3350 */
+  --accent-faint: color-mix(in srgb, var(--accent) 5%, var(--background)); /* ≈ #141A26 */
+
+  --correct: #4cc38a;
+  --correct-soft: #11261b;
+  --wrong: #f2766f;
+  --wrong-soft: #2c1716;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
+  --color-prose: var(--prose);
+  --color-accent-border: var(--accent-border);
+  --color-accent-faint: var(--accent-faint);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-correct: var(--correct);
+  --color-correct-soft: var(--correct-soft);
+  --color-wrong: var(--wrong);
+  --color-wrong-soft: var(--wrong-soft);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion: short, ease-out, no bounce. Disabled under prefers-reduced-motion (below). */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-up: fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-collapsible-down: collapsible-down 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-collapsible-up: collapsible-up 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-in: sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-out: sheet-out 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-overlay-in: fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-overlay-out: fade-out 160ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes fade-out {
+    to { opacity: 0; }
+  }
+  /* Ends at translateY(0) but never "both"-fills a transform onto wrappers that hold fixed/sticky children:
+     page-level wrappers use fade-in (opacity only). */
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(4px); }
+  }
+  @keyframes collapsible-down {
+    from { height: 0; opacity: 0; }
+    to { height: var(--radix-collapsible-content-height); opacity: 1; }
+  }
+  @keyframes collapsible-up {
+    from { height: var(--radix-collapsible-content-height); opacity: 1; }
+    to { height: 0; opacity: 0; }
+  }
+  @keyframes sheet-in {
+    from { transform: translateX(-100%); }
+  }
+  @keyframes sheet-out {
+    to { transform: translateX(-100%); }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  /* No programming ligatures: students should see `=>` and `!=` as typed. */
+  code,
+  pre,
+  kbd,
+  .cm-editor {
+    font-variant-ligatures: none;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    /* cv11 single-storey a, ss01 open digits, cv05 l with tail (no l/I/1 confusion in formulas). */
+    font-feature-settings: "cv11", "ss01", "cv05";
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* No orphaned last word in titles; no one-word last line in paragraphs. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd,
+  blockquote {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+/* ==========================================================================
+   Document typography (.doc) — lesson / exercise / cheatsheet MDX output
+   ========================================================================== */
+@layer components {
+.doc {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+/* Comfortable measure for running text; tables, code and display math keep the full column. */
+.doc > p,
+.doc > ul,
+.doc > ol,
+.doc > blockquote {
+  max-width: 68ch;
+}
+.doc > :first-child {
+  margin-top: 0;
+}
+.doc h2 {
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 2.25rem 0 0.75rem;
+}
+.doc h3 {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 1.75rem 0 0.5rem;
+}
+.doc h2 + h3 {
+  margin-top: 1rem;
+}
+.doc p {
+  margin: 0.625rem 0;
+  color: var(--prose);
+}
+.doc li {
+  color: var(--prose);
+}
+.doc ul,
+.doc ol {
+  margin: 0.75rem 0;
+  padding-left: 1.4rem;
+}
+.doc ul {
+  list-style: disc;
+}
+.doc ol {
+  list-style: decimal;
+}
+.doc li {
+  margin: 0.25rem 0;
+}
+.doc li::marker {
+  color: var(--muted-foreground);
+}
+.doc a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.doc strong {
+  font-weight: 600;
+}
+.doc blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 1rem;
+  color: var(--muted-foreground);
+  margin: 1rem 0;
+}
+.doc hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2rem 0;
+}
+.doc :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.doc pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+.doc .table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+.doc table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.doc th,
+.doc td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+.doc th {
+  background: var(--subtle);
+  font-weight: 600;
+}
+/* Short MDX snippets (hints, steps, answers): no outer paragraph margins */
+/* Tight fragments (quiz prompts, choices, hints, steps) take size, leading and colour from their container. */
+.doc.doc-tight {
+  font-size: inherit;
+  line-height: inherit;
+}
+.doc-tight p,
+.doc-tight li {
+  color: inherit;
+}
+.doc-tight > :first-child {
+  margin-top: 0;
+}
+.doc-tight > :last-child {
+  margin-bottom: 0;
+}
+
+/* KaTeX */
+.katex {
+  font-size: 1.08em;
+}
+.katex-display {
+  margin: 1rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+}
+
+/* ==========================================================================
+   Reduced motion: keep state changes, drop the movement.
+   (A tiny duration, not "none", so Radix still receives animationend.)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Print — cheatsheets / formulas. Hide chrome, keep cards whole.
+   ========================================================================== */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  :root,
+  .dark {
+    --background: #ffffff;
+    --sidebar: #ffffff;
+    --foreground: #000000;
+    --muted-foreground: #444444;
+    --border: #cccccc;
+    --subtle: #ffffff;
+    --muted: #ffffff;
+    --prose: #000000;
+    --accent: #000000;
+    --accent-border: #cccccc;
+    --accent-faint: #ffffff;
+    --accent-soft: #ffffff;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+  [data-print-full] {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+  /* Paper cannot scroll: never show scrollbars on display math. */
+  .katex-display {
+    overflow: visible;
+  }
+}

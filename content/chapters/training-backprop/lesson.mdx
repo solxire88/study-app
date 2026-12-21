@@ -1,0 +1,46 @@
+---
+objectives:
+  - Explain what a loss function measures.
+  - Write the gradient-descent update rule.
+  - Perform one update step by hand.
+prerequisites:
+  - "Derivatives and the chain rule."
+  - "Chapter 1: Neural Network Basics."
+tldr: Training means minimising a loss. Gradient descent moves each weight a small step against its gradient, $w \leftarrow w - \eta \, \partial L / \partial w$.
+readingMinutes: 7
+---
+
+## Loss functions
+
+A **loss** measures how far the predictions $\hat{y}$ are from the targets $y$. For regression, the usual choice is the mean squared error:
+
+<MathBlock label="Mean squared error" tex="L = \frac{1}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)^2" />
+
+The loss is $0$ only when every prediction is exact. Squaring punishes large errors more than small ones.
+
+## Gradient descent
+
+The gradient $\partial L / \partial w$ points uphill. Stepping the other way lowers the loss. The **learning rate** $\eta$ sets the step size.
+
+<MathBlock label="Update rule" tex="w \leftarrow w - \eta \, \frac{\partial L}{\partial w}" />
+
+### One update, step by step
+
+<StepReveal title="One gradient-descent step">
+  <Step title="Set up">
+    Model $\hat{y} = w x$ with $w = 1$, one sample $x = 2$, $y = 4$, learning rate $\eta = 0.1$.
+  </Step>
+  <Step title="Predict and measure">
+    $\hat{y} = 1 \cdot 2 = 2$, so $L = (2 - 4)^2 = 4$.
+  </Step>
+  <Step title="Gradient (chain rule)">
+    $\frac{\partial L}{\partial w} = 2(\hat{y} - y)\,x = 2(-2)(2) = -8$.
+  </Step>
+  <Step title="Update">
+    $w \leftarrow 1 - 0.1 \cdot (-8) = 1.8$. The new prediction $3.6$ is closer to $4$.
+  </Step>
+</StepReveal>
+
+### Backpropagation
+
+In a deep network, backpropagation applies the chain rule layer by layer, from the loss back to each weight, so every gradient is computed in one backward pass.
