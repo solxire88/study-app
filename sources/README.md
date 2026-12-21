@@ -13,6 +13,12 @@ sources/<slug>/
   summaries/    other summary or cheat sheets you want the cheatsheet to cross-check
 ```
 
+Past exams for the exam page go in one module-wide folder, one sub-folder per exam:
+
+```text
+sources/exams/<year>_<kind>/   clean PDF, scans or photos, and a solution if you have one
+```
+
 All folders are optional. A different layout works too: change the "Module settings" block at the top of
 each skill in `.claude/skills/` to say where your files are.
 

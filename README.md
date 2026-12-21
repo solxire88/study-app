@@ -250,6 +250,8 @@ then ask Claude Code to run an agent for one chapter at a time:
 | TD with step-by-step solutions | `study-app-td-writer` | `td/`, `solution/` |
 | TP from a lab notebook | `study-app-tp-writer` | `tp/` |
 | Cheatsheet | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
+| Whole module, every chapter then the exam | `study-app-module-builder` | all of `sources/` |
+| Exam page from past exams | `study-app-exam-writer` | `sources/exams/` (module-wide) |
 
 ```text
 Use the study-app-lesson-writer agent on the chapter "routing".

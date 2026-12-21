@@ -276,7 +276,12 @@ read the source, map what it covers, write the file, run the checks, look at the
 | `td.mdx` | `study-app-td` | `study-app-td-writer` | `td/`, `solution/` |
 | `tp.mdx` | `study-app-tp` | `study-app-tp-writer` | `tp/` |
 | `cheatsheet.mdx` | `study-app-cheatsheet` | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
+| `exam.mdx` | `study-app-exam` | `study-app-exam-writer` (one exam folder or all) | `sources/exams/` |
+| the whole module | `study-app-module` | `study-app-module-builder` (runs the rows above for every chapter, then the exam) | all of `sources/` |
 | LaTeX PDF of a TD | `solve-td` | none | `td/`, `lecture/` |
+
+To fill everything in one go, run `study-app-module-builder` once (after `reset-content`, with the course files in
+`sources/`). It is resumable: filled files are skipped.
 
 Order per chapter: lesson first, then quiz, cards, TD, TP and cheatsheet (they read the finished lesson).
 Each skill starts with a "Module settings" block: edit it in a clone to match the course (folders, language,

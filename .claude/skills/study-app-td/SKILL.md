@@ -18,6 +18,7 @@ the method below stays the same. Rules about the repo's locked zones live in `CL
 | Hints per exercise | 1 to 3, from vague to precise, never the result |
 | Rounding | Follow the sheet; otherwise the course's convention, stated in the solution |
 | Calculation tool | `python3 -I -c` (or the module's own tool) |
+| Widget policy | `where useful` (default: only when Step 4 says so, zero is fine) or `every exercise` (each exercise gets at least one widget; a step calculator is the minimum) |
 
 
 ## Overview
@@ -152,7 +153,9 @@ Rules:
 - New widget: follow the widget ritual in `CLAUDE.md` exactly (one file, typed `<Name>Props`,
   deterministic, offline, tokens only, registered). Build on `components/interactive/lib/`.
 - Explain it in 1-2 sentences above it: what to move and what to notice.
-- Zero widgets is a valid answer for a TD. Say so in the report.
+- Widget policy `where useful`: zero widgets is a valid answer for a TD. Say so in the report.
+- Widget policy `every exercise`: every exercise gets at least one. When the exercise has no iteration or geometry,
+  build a **step calculator** (the exercise's numbers, one step per click, ending on the final answer).
 
 ## Step 5. Check, then report
 
