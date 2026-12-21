@@ -3,11 +3,13 @@ objectives:
   - Explain what a loss function measures.
   - Write the gradient-descent update rule.
   - Perform one update step by hand.
+  - Predict how the learning rate changes convergence.
+  - Backpropagate through a computational graph.
 prerequisites:
   - "Derivatives and the chain rule."
   - "Chapter 1: Neural Network Basics."
 tldr: Training means minimising a loss. Gradient descent moves each weight a small step against its gradient, $w \leftarrow w - \eta \, \partial L / \partial w$.
-readingMinutes: 7
+readingMinutes: 12
 ---
 
 ## Loss functions
@@ -41,6 +43,33 @@ The gradient $\partial L / \partial w$ points uphill. Stepping the other way low
   </Step>
 </StepReveal>
 
-### Backpropagation
+### Choosing the learning rate
+
+Keep stepping on the same example. For $L(w) = (wx - y)^2$, every step multiplies the distance to the best weight $w^* = y/x$ by $1 - 2\eta x^2$. With $x = 2$:
+
+- $\eta < 0.125$: the factor is between $0$ and $1$, so $w$ creeps towards $w^*$ from one side.
+- $\eta = 0.125$: the factor is $0$, so one step lands exactly on $w^*$.
+- $0.125 < \eta < 0.25$: the factor is negative, so $w$ overshoots, but less every time.
+- $\eta > 0.25$: the factor is below $-1$, so every overshoot is bigger than the last and the loss explodes.
+
+<GradientDescentLab x={2} y={4} w0={1} lr={0.1} />
+
+### Two parameters: the loss surface
+
+With a weight and a bias, the loss is a surface over the $(w, b)$ plane. Contour lines join points of equal loss, and gradient descent walks downhill across them.
+
+With two samples $(1, 2)$ and $(3, 4)$, the best fit is $w = 1$, $b = 1$. The valley is long and narrow: the first steps drop fast across it, then the path crawls along its floor. That is why badly scaled inputs slow training down.
+
+<LossContour samples={[{ x: 1, y: 2 }, { x: 3, y: 4 }]} w0={-0.5} b0={3} lr={0.1} wRange={[-1, 2]} bRange={[0, 3.5]} />
+
+## Backpropagation
 
 In a deep network, backpropagation applies the chain rule layer by layer, from the loss back to each weight, so every gradient is computed in one backward pass.
+
+Write the computation as a **graph** of simple operations. The forward pass computes every node's value. The backward pass then visits the nodes in reverse, and each one multiplies the gradient it receives by its own local derivative:
+
+- **Addition** passes the gradient unchanged to each input.
+- **Multiplication** sends each input the gradient times the *other* input.
+- **Sigmoid** multiplies by $\sigma'(z) = \hat y\,(1 - \hat y)$, reusing the forward value.
+
+<BackpropGraph />

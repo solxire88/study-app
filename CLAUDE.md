@@ -9,7 +9,7 @@ Filling a module means writing files in `/content`, and sometimes adding a widge
 | Zone | Path | Status |
 | --- | --- | --- |
 | Engine | `/engine`, `/app`, `/scripts`, root config files, `CLAUDE.md`, `README.md` | **LOCKED.** Never edit when filling a module. |
-| Built-in widgets | `components/interactive/builtin.ts` + the widget files it imports | **TEMPLATE-OWNED.** Never edit in a module clone. |
+| Built-in widgets | `components/interactive/builtin.ts` + the widget files it imports, `components/interactive/lib/` | **TEMPLATE-OWNED.** Never edit in a module clone. |
 | Extension | `/components/interactive` (everything else, incl. `registry.ts`) | **EXTENSION ZONE.** Add widgets here, one per file. |
 | Content | `/content` (+ `/public/content` for images) | **FILLED PER CLONE.** All module text lives here. |
 
@@ -181,6 +181,21 @@ console.log(sigmoid(0));
 ```
 </CodePlayground>
 ````
+
+### Widget helpers and samples
+
+- `components/interactive/lib/` (template-owned) holds helpers for building widgets, not widgets themselves:
+  `WidgetFrame` (the titled card every interactive widget sits in; its body is a size container, so lay out
+  with `@lg:`/`@xl:`/`@2xl:`, which works in a lesson and in a narrow solution panel), `Slider`, `Button`,
+  `Segmented`, `Stat` (`Controls.tsx`), `LiveTex` (KaTeX for math that changes with state, loaded lazily),
+  `TexPanel` (rows of live equations that reflow at narrow widths)
+  and pure functions in `math.ts` (`scale`, `linspace`, `fmt`, `tex`...). Import them; do not copy them.
+- `components/interactive/samples/` holds the sample module's demo widgets (`NeuronPlayground`,
+  `DecisionBoundary`, `GradientDescentLab`, `LossContour`, `BackpropGraph`). They are registered between
+  `// sample:start` and `// sample:end` in `registry.ts`; `reset-content` deletes the folder and those lines.
+  Read them as worked examples of the ritual below.
+- A widget works anywhere MDX does, including TD/TP/exam `solutionSteps` (an interactive solution):
+  put the tag on its own line inside the `|` block scalar, after a blank line.
 
 ### Widget ritual (adding a new widget)
 

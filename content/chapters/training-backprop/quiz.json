@@ -35,6 +35,30 @@
       ],
       "answerIndex": 0,
       "explanation": "Steps overshoot the minimum, so the loss bounces around or grows."
+    },
+    {
+      "id": "lr-threshold",
+      "prompt": "Gradient descent on $L(w) = (2w - 4)^2$ diverges as soon as the learning rate $\\eta$ is larger than…",
+      "choices": [
+        "$0.125$",
+        "$0.25$",
+        "$0.5$",
+        "$1$"
+      ],
+      "answerIndex": 1,
+      "explanation": "Each step multiplies the distance to $w^* = 2$ by $1 - 8\\eta$, which falls below $-1$ when $\\eta > 0.25$. At $\\eta = 0.125$ one step lands exactly on $w^*$."
+    },
+    {
+      "id": "add-node-gradient",
+      "prompt": "In backpropagation, an addition node $z = u + b$ receives $\\frac{\\partial L}{\\partial z} = -0.18$. What does it send to $b$?",
+      "choices": [
+        "$0$",
+        "$-0.18 \\cdot b$",
+        "$-0.18$",
+        "$-0.36$"
+      ],
+      "answerIndex": 2,
+      "explanation": "$\\frac{\\partial z}{\\partial b} = 1$, so the gradient passes through unchanged: $\\frac{\\partial L}{\\partial b} = \\frac{\\partial L}{\\partial z}$."
     }
   ]
 }

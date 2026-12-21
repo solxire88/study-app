@@ -2,7 +2,7 @@
 // Usage: npm run update-engine [remote] [branch]        (defaults: template main)
 // Pulls the template-owned files from the template repo into this module clone:
 //   /engine, /app, /scripts, root config files, CLAUDE.md, README.md,
-//   components/interactive/builtin.ts and the built-in widget files it imports.
+//   components/interactive/builtin.ts, the built-in widget files it imports, and components/interactive/lib/.
 // Never touches /content, /public/content, components/interactive/registry.ts or your own widgets.
 // Works whether the clone shares git history with the template or not (e.g. GitHub "Use this template").
 // One-time setup in a clone: git remote add template <url-or-path-of-the-template-repo>
@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 
 const [remote = "template", branch = "main"] = process.argv.slice(2);
 
-const TEMPLATE_DIRS = ["engine", "app", "scripts"];
+const TEMPLATE_DIRS = ["engine", "app", "scripts", "components/interactive/lib"];
 const TEMPLATE_FILES = [
   "next.config.ts",
   "package.json",

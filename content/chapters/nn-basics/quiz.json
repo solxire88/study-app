@@ -25,6 +25,18 @@
       "choices": ["$-3$", "$0$", "$3$", "$0.05$"],
       "answerIndex": 1,
       "explanation": "ReLU returns $\\max(0, z)$, so every negative input becomes 0."
+    },
+    {
+      "id": "xor-one-neuron",
+      "prompt": "Why can a single neuron with a step activation not compute XOR?",
+      "choices": [
+        "Its weights would have to be negative",
+        "Its decision boundary is a straight line, and no line separates the XOR classes",
+        "XOR needs a sigmoid activation",
+        "It has only two inputs"
+      ],
+      "answerIndex": 1,
+      "explanation": "The neuron fires where $w_1x_1 + w_2x_2 + b > 0$, a half-plane. $(1,0)$ and $(0,1)$ would have to be on one side, $(0,0)$ and $(1,1)$ on the other."
     }
   ]
 }

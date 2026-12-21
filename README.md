@@ -1,14 +1,135 @@
 # Study app template
 
-A static study site for one university module: lessons, quizzes, TD/TP exercises with step-by-step
-solutions, cheatsheets, an exam page and an all-formulas page. Clone it once per module and fill
-`/content`. It ships with a small "Deep Learning" sample module.
+Turn any university module into a clean, offline study site: lessons with live math, quizzes with
+instant feedback, exercise sheets with step-by-step solutions, cheatsheets and an exam page. You write
+plain MDX and JSON files; the app does the rest.
 
-Stack: Next.js (App Router, static export), TypeScript, Tailwind CSS, shadcn/ui primitives,
-MDX (next-mdx-remote), Zod, KaTeX, Sandpack (code editor). Progress is saved in `localStorage` only.
-There is no backend and no account.
+Each copy of this repo holds **one module**. It ships with a small sample module, "Deep Learning", so
+you can see everything working before you write a line of your own.
 
-## Run locally
+![A lesson page: chapter text, a live neuron playground and the table of contents](docs/screenshots/lesson.png)
+
+- **Any subject.** Maths, networking, law, biology: if it fits in text, tables, formulas and exercises,
+  it fits here. Content can be in any language (`lang: "fr"`, `"en"`, `"pt-BR"`...).
+- **Static and private.** No backend, no account, no tracking. Progress stays in your browser.
+  The build is a folder of static files that any web server can host.
+- **Fast to fill.** One folder per chapter, a validator that tells you exactly what is wrong, and a
+  rulebook ([CLAUDE.md](./CLAUDE.md)) that lets an AI assistant convert your slides and PDFs for you.
+
+## Contents
+
+- [What a module looks like](#what-a-module-looks-like)
+- [Interactive widgets](#interactive-widgets)
+- [Quick start](#quick-start)
+- [Make a study site for your own module](#make-a-study-site-for-your-own-module)
+- [How to study with it](#how-to-study-with-it)
+- [Content format at a glance](#content-format-at-a-glance)
+- [Writing your own widget](#writing-your-own-widget)
+- [Commands](#commands)
+- [Project layout](#project-layout)
+- [Getting engine updates into a module](#getting-engine-updates-into-a-module)
+- [Sharing a widget between modules](#sharing-a-widget-between-modules)
+- [Deploy to Vercel later (reference only)](#deploy-to-vercel-later-reference-only)
+
+## What a module looks like
+
+### Home
+
+Every chapter with its lesson, quiz, exercises and cheatsheet, plus your progress through the module.
+
+![Home page listing the chapters and overall progress](docs/screenshots/home.png)
+
+### Lessons
+
+Markdown with headings, tables, inline and display math (KaTeX), learning objectives, prerequisites,
+a TL;DR and an estimated reading time. Every `##` and `###` heading feeds the table of contents on the
+right (see the screenshot at the top). Mark a chapter as done when you have finished it.
+
+### Quizzes
+
+One question per screen, instant feedback with an explanation, and a score at the end. A wrong answer
+shows the right one and why, so the quiz teaches as well as tests.
+
+![A quiz question answered wrongly: the right choice in green, the explanation below](docs/screenshots/quiz.png)
+
+### TD and TP: exercises with step-by-step solutions
+
+Each exercise has a statement, optional hints revealed one at a time, and a numbered solution hidden
+behind "Show solution", ending with the final answer. Try first, then check each step.
+
+![A TD exercise in dark mode with the solution open](docs/screenshots/td-dark.png)
+
+Solutions are MDX too, so a solution step can contain a live widget. Here the backpropagation
+exercise ends with a graph you can step through, node by node, with the exercise's own numbers:
+
+<p align="center">
+  <img src="docs/screenshots/td-interactive-dark.png" width="380" alt="An interactive backpropagation graph inside a TD solution, in dark mode">
+</p>
+
+### Cheatsheets and all formulas
+
+Formula cards, definitions and notes for each chapter. The "All formulas" page puts every cheatsheet on
+one page, and both have a print / PDF button.
+
+![A chapter cheatsheet with formula cards, definitions and notes](docs/screenshots/cheatsheet.png)
+
+### Exam
+
+Past exam exercises plus the TD and TP exercises of every chapter you mark as exam material, in one
+place, in the same problem and solution format.
+
+![The exam page with exercises grouped by source and a solution open](docs/screenshots/exam.png)
+
+### Dark mode and phones
+
+Light and dark themes, and a layout that works on a phone: a bottom bar to switch between the lesson,
+quiz, exercises and cheatsheet, and widgets that rearrange themselves for narrow screens.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-lesson.png" width="300" alt="A lesson widget on a phone">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-quiz-dark.png" width="300" alt="A quiz question on a phone in dark mode">
+</p>
+
+## Interactive widgets
+
+Widgets are React components you drop into any MDX file as a tag. Three are built in and available
+in every module:
+
+| Tag | What it does |
+| --- | --- |
+| `<MathBlock tex="..." label="..." />` | A display equation, rendered at build time. |
+| `<CodePlayground>` | A JavaScript editor that runs code in the browser (Web Worker, 3 s limit). |
+| `<StepReveal>` with `<Step>` | A derivation or proof revealed one step at a time. |
+
+The Deep Learning sample adds five more to show what a module-specific widget can do. They are
+deterministic, work offline, and use the app's colour tokens, so they follow dark mode and the accent
+colour.
+
+**Decision boundary.** Tune a neuron's weights by hand, or let the perceptron rule train it one point
+at a time. Try AND, OR, and XOR, which one neuron cannot separate.
+
+![Decision boundary widget trained on AND](docs/screenshots/widget-decision-boundary.png)
+
+**Gradient descent.** Step along a loss curve and see the effect of the learning rate: smooth
+convergence, overshooting, or divergence.
+
+![Gradient descent widget with the learning rate at 0.2](docs/screenshots/widget-gradient-descent.png)
+
+**Loss surface.** Gradient descent on two parameters, drawn over the contour lines of the loss. Tap the
+plot to choose a starting point.
+
+![Loss contour widget with a descent path](docs/screenshots/widget-loss-contour.png)
+
+**Backpropagation, step by step.** The forward pass, then the gradients flowing back through each node,
+then the update, with every equation shown live.
+
+![Backpropagation widget during the backward pass](docs/screenshots/widget-backprop.png)
+
+The fifth, **Neuron playground**, is the one in the lesson screenshot at the top. The source of all five
+is in `components/interactive/samples/`; read it as worked examples when you write your own.
+
+## Quick start
 
 Requires Node.js 20.9 or newer.
 
@@ -17,41 +138,247 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 and look around the sample module.
 
-Production build, checked locally:
+To check the production build locally:
 
 ```bash
 npm run build      # validates /content, then writes a static site to /out
-npm run preview    # serves /out at http://localhost:3000
+npm run preview    # serves /out locally
 ```
 
-Other commands:
+## Make a study site for your own module
+
+### 1. Make a copy
+
+On GitHub, use "Use this template" (or clone the repo), then `npm install`. Use one copy per module.
+
+### 2. Clear the sample module
 
 ```bash
-npm run validate                          # check every content file against its schema
-npm run typecheck
-npm run new-chapter my-chapter "My chapter"  # scaffold a chapter and register it
-npm run reset-content "Module title" fr      # empty /content for a new module (asks to confirm)
-npm run update-engine                        # pull engine updates from the template repo
+npm run reset-content "Computer Networks" en
 ```
 
-## Starting a new module
+The second argument is the language of your course content (`fr`, `en`, `es`, `pt-BR`...). The command
+lists what it will delete and waits for you to type `reset`. It removes the Deep Learning chapters, the
+exam and the sample widgets, and keeps the built-in ones.
 
-1. Make a copy of this template: on GitHub, use "Use this template" (or clone it), then `npm install`.
-2. Empty the sample module and set the title and content language (`fr`, `en`, `pt-BR`...):
+Optionally, set `accent` in `content/module.config.ts` to give the module its own colour.
 
-   ```bash
-   npm run reset-content "Réseaux informatiques" fr
-   ```
+### 3. Add chapters
 
-   It lists what it will delete and waits for you to type `reset`. Optionally set `accent` in
-   `content/module.config.ts`.
-3. `npm run new-chapter <slug> "Title"` for each chapter, then write the files.
-4. `npm run validate` while you write, and `npm run build` before you publish.
+```bash
+npm run new-chapter ip-addressing "IP addressing"
+npm run new-chapter routing "Routing"
+```
 
-All formats, the widget rules and the PDF/PPTX/DOC → MDX workflow are in [CLAUDE.md](./CLAUDE.md).
-`/engine` stays untouched when filling a module.
+Each command creates `content/chapters/<slug>/` with an empty lesson, quiz, TD, TP and cheatsheet, and
+adds the chapter to `module.config.ts`, in order.
+
+### 4. Write the content, by hand or with an AI assistant
+
+You can write the files yourself: the formats are short and listed [below](#content-format-at-a-glance).
+
+The faster way is to let an AI coding assistant such as Claude Code convert your course material.
+[CLAUDE.md](./CLAUDE.md) is a rulebook written for exactly that: it explains every file format, what the
+assistant may and may not change, and a step-by-step method for turning PDF, PPTX and DOC files into
+lessons, quizzes and exercises without inventing content. Put your files in a folder of the repo
+(for example `sources/`) and ask:
+
+```text
+Read sources/lecture-03-routing.pdf and fill the "routing" chapter:
+lesson.mdx from the slides, cheatsheet.mdx from the summary slide.
+Note the slide numbers so I can check.
+```
+
+```text
+sources/td3.pdf is the exercise sheet for chapter "routing" and sources/td3-correction.pdf
+has the solutions. Put every exercise in td.mdx with hints and step-by-step solutions.
+```
+
+```text
+Write 8 quiz questions for "routing" that check the main ideas of the lesson.
+Each needs one clearly correct answer and a short explanation.
+```
+
+```text
+Add the past exams in sources/exams/ to content/exam.mdx and mark chapters 1 to 4 as exam material.
+```
+
+```text
+Make an interactive widget for "routing" that runs Dijkstra's algorithm step by step
+on a small graph, and use it in the lesson and in the solution of exercise 2.
+```
+
+Read the result against your course: the assistant is told to extract, not invent, but you know the
+material best.
+
+### 5. Check and build
+
+```bash
+npm run validate   # schema-checks every file
+npm run dev        # read every page once
+npm run build      # the same check, then the static site in /out
+```
+
+The validator names the file and the field that is wrong:
+
+```text
+✖ Content validation failed (1 error)
+
+[content] Invalid content in content/chapters/nn-basics/quiz.json
+  - questions[0].answerIndex: answerIndex 9 is out of range (question has 4 choices, valid: 0-3)
+```
+
+The build stops on the same errors, and on a lesson that uses a widget that does not exist, so a broken
+page never reaches you in the middle of revision.
+
+## How to study with it
+
+A routine that follows the layout of each chapter:
+
+1. **Lesson.** Read it once with the objectives in mind. Play with the widgets: change a value and
+   predict the result before you look.
+2. **Quiz.** Right after the lesson. Read the explanation of every wrong answer, then retry.
+3. **TD / TP.** Do each exercise on paper first. Use a hint only when you are stuck, then compare your
+   work with the solution step by step.
+4. **Cheatsheet.** Rewrite it from memory, then compare. Print "All formulas" for the last days.
+5. **Exam.** Once the chapters are done, work through the exam page under exam conditions.
+
+Mark each chapter as done at the end of its lesson; the sidebar and home page show where you are.
+
+## Content format at a glance
+
+```text
+content/
+  module.config.ts          title, optional accent and lang, chapter order
+  exam.mdx                  optional: exam exercises
+  chapters/<slug>/
+    lesson.mdx              frontmatter + MDX body
+    quiz.json               questions (strictly validated)
+    td.mdx                  optional exercises
+    tp.mdx                  optional exercises
+    cheatsheet.mdx          formula cards and notes
+public/content/<slug>/      images for that chapter
+```
+
+A lesson:
+
+```mdx
+---
+objectives:
+  - Describe what a neuron computes.
+tldr: A neuron computes $y = \sigma(Wx + b)$.
+readingMinutes: 6
+---
+
+## The weighted sum
+
+Markdown, tables, $inline$ and $$display$$ math, and widgets.
+
+<MathBlock tex="z = \sum_i w_i x_i + b" label="Weighted sum" />
+```
+
+A quiz question (in JSON, double every backslash):
+
+```json
+{
+  "questions": [
+    {
+      "prompt": "What is the range of the sigmoid?",
+      "choices": ["$(0, 1)$", "$[0, \\infty)$"],
+      "answerIndex": 0,
+      "explanation": "It approaches 0 and 1 but never reaches them."
+    }
+  ]
+}
+```
+
+An exercise in `td.mdx`, `tp.mdx` or `exam.mdx`:
+
+```mdx
+---
+exercises:
+  - title: Forward pass
+    statement: |
+      A neuron has inputs $x = (1, 2)$, weights $W = (0.5, -0.25)$ and bias $b = 0.5$.
+    hints:
+      - Start with $z = Wx + b$.
+    solutionSteps:
+      - |
+        **Weighted sum.** $z = 0.5 - 0.5 + 0.5 = 0.5$.
+      - |
+        **Activation.** $y = \sigma(0.5) \approx 0.622$.
+    finalAnswer: $y \approx 0.622$
+---
+```
+
+A cheatsheet:
+
+```mdx
+<Formulas title="Key formulas">
+  <Formula label="Sigmoid" tex="\sigma(z) = \frac{1}{1 + e^{-z}}" />
+</Formulas>
+
+<Cards>
+  <Card title="Definitions">
+    - **Weight**: how much an input matters.
+  </Card>
+</Cards>
+```
+
+A TD or TP tab appears only when it has at least one exercise. The full rules (every field, YAML
+quoting, visibility, images) are in [CLAUDE.md](./CLAUDE.md).
+
+## Writing your own widget
+
+A widget is one React component in one file under `components/interactive/`:
+
+1. Create `components/interactive/<Name>.tsx` and export a typed `<Name>Props` interface.
+2. Build it from the helpers in `components/interactive/lib/`: `WidgetFrame` (the titled card),
+   `Slider`, `Button`, `Segmented`, `Stat`, `LiveTex` and `TexPanel` for live equations, and small math
+   functions in `math.ts`.
+3. Keep it deterministic and offline (no network, no randomness), and use the theme's colour tokens so
+   dark mode and the accent colour keep working.
+4. Register it in `components/interactive/registry.ts`, then use `<Name />` in any lesson, cheatsheet or
+   solution step.
+5. Run `npm run typecheck && npm run validate && npm run build`.
+
+The sample widgets in `components/interactive/samples/` show the whole pattern, including layouts that
+adapt to a narrow solution panel.
+
+## Commands
+
+```bash
+npm run dev                                   # dev server at http://localhost:3000
+npm run validate                              # check every content file against its schema
+npm run typecheck
+npm run build                                 # validate, then static export to /out
+npm run preview                               # serve /out locally
+npm run new-chapter <slug> "Title"            # scaffold a chapter and register it
+npm run reset-content "Module title" [lang]   # empty /content for a new module (asks to confirm)
+npm run update-engine [remote] [branch]       # pull engine updates from the template repo
+```
+
+## Project layout
+
+```text
+content/                    your module: the only folder you normally edit
+public/content/             images used by the content
+components/interactive/
+  registry.ts               the widgets available in MDX
+  builtin.ts                built-in widgets (template-owned)
+  lib/                      widget helpers (template-owned)
+  samples/                  sample module widgets (removed by reset-content)
+engine/                     the app itself: pages, layout, MDX, validation (locked)
+app/                        thin Next.js route files (locked)
+scripts/                    validate, new-chapter, reset-content, update-engine
+docs/screenshots/           the images in this README
+CLAUDE.md                   the rulebook for filling a module, for people and AI assistants
+```
+
+Stack: Next.js (App Router, static export), TypeScript, Tailwind CSS, shadcn/ui primitives, MDX
+(next-mdx-remote), Zod, KaTeX, Sandpack. Progress is saved in `localStorage` only.
 
 ## Getting engine updates into a module
 
@@ -72,7 +399,8 @@ git commit -am "Update engine from template"
 ```
 
 `update-engine` replaces only the template-owned files: `/engine`, `/app`, `/scripts`, the root config
-files, `CLAUDE.md`, `README.md`, `components/interactive/builtin.ts` and the built-in widgets it imports.
+files, `CLAUDE.md`, `README.md`, `components/interactive/builtin.ts`, the built-in widgets it imports and
+the widget helpers in `components/interactive/lib/`.
 It never touches `/content`, `/public/content`, `components/interactive/registry.ts` or your own widgets,
 so it cannot conflict with module content. Undo with `git reset --hard HEAD` before committing.
 
