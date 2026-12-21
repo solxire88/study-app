@@ -58,13 +58,14 @@ Use only the built-in components (no import, see `CLAUDE.md`):
 |---|---|
 | Equations | `<Formulas title="..."><Formula label="..." tex="..." /></Formulas>` |
 | Definitions, lists, steps, comparisons | `<Cards><Card title="...">markdown</Card></Cards>` |
-| A trap or one rule to never forget | `<Note title="...">...</Note>` |
+| A trap or one rule to never forget | `<Note tone="warning" title="Traps">...</Note>` (plain `<Note>` for other remarks) |
 
 - `tex="..."` takes TeX with single backslashes, exactly as in LaTeX.
 - Group by topic, in the lesson's order. A `<Formulas>` block then a `<Cards>` block per topic.
 - Names the exam uses stay (the course's terms, kept in the module's language, with the slide's original
   word once in parentheses when it differs).
-- A comparison of 3+ properties becomes a Markdown table inside a `Card`.
+- A comparison of 3+ properties becomes a Markdown table inside a `Card` (it spans the full width on its own).
+- Give every `Formulas`, `Card` and `Note` a short, unique `title`: they feed the "On this page" list.
 
 ## Step 3. Write it
 

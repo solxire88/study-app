@@ -182,7 +182,12 @@ Built-in components (always available, no import):
 </Cards>
 
 <Note title="Learning rate">Plain text or Markdown.</Note>
+<Note tone="warning" title="Traps">Quiet high-contrast box for common mistakes.</Note>
 ```
+
+Cards flow into columns, so short cards never leave gaps. A card that holds a table spans the full width by
+itself; add `wide` to `<Card>` to force that for any card. Every titled `Formulas`, `Card` and `Note` appears in
+the "On this page" list on the right.
 
 In JSX attribute strings (`tex="..."`), write TeX exactly as in LaTeX, with single backslashes.
 

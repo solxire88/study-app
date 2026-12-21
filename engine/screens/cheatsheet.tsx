@@ -1,6 +1,8 @@
 // LOCKED (engine zone). Per-chapter cheatsheet and the combined "All formulas" page.
 import path from "node:path";
 import Link from "next/link";
+import { extractCheatsheetToc } from "@/engine/content/toc";
+import { TableOfContents } from "@/engine/components/toc";
 import { getCheatsheet, getModule } from "@/engine/content/loader";
 import { Mdx } from "@/engine/mdx/render";
 import { PrintButton } from "@/engine/components/actions";
@@ -15,30 +17,42 @@ export function CheatsheetScreen({ slug }: { slug: string }) {
   const sheet = getCheatsheet(slug);
   const file = path.join("content", "chapters", slug, "cheatsheet.mdx");
 
+  const toc = sheet?.body ? extractCheatsheetToc(sheet.body) : [];
+
   return (
-    <div className={wrap}>
-      <PageHeader
-        eyebrow={chapterEyebrow(index + 1, "Cheatsheet")}
-        title={sheet?.title ?? `${ref.title} — Cheatsheet`}
-        actions={<PrintButton />}
-      />
-      {sheet?.body ? (
-        <Mdx source={sheet.body} file={file} />
-      ) : (
-        <EmptyState>
-          No cheatsheet yet. Write it in <code>{file}</code>.
-        </EmptyState>
-      )}
-      <p
-        className="mt-8 rounded-[11px] border bg-subtle px-4 py-3 text-[13.5px] text-muted-foreground"
-        data-print-hide
-      >
-        This cheatsheet is also included in{" "}
-        <Link href="/formulas/" className="font-semibold text-accent underline-offset-2 hover:underline">
-          All formulas
-        </Link>
-        .
-      </p>
+    <div className="flex">
+      <div className={`min-w-0 flex-1 ${wrap}`}>
+        <PageHeader
+          eyebrow={chapterEyebrow(index + 1, "Cheatsheet")}
+          title={sheet?.title ?? `${ref.title} — Cheatsheet`}
+          actions={<PrintButton />}
+        />
+        {sheet?.body ? (
+          <Mdx source={sheet.body} file={file} />
+        ) : (
+          <EmptyState>
+            No cheatsheet yet. Write it in <code>{file}</code>.
+          </EmptyState>
+        )}
+        <p
+          className="mt-8 rounded-[11px] border bg-subtle px-4 py-3 text-[13.5px] text-muted-foreground"
+          data-print-hide
+        >
+          This cheatsheet is also included in{" "}
+          <Link href="/formulas/" className="font-semibold text-accent underline-offset-2 hover:underline">
+            All formulas
+          </Link>
+          .
+        </p>
+      </div>
+      {toc.length > 2 ? (
+        <aside
+          className="sticky top-0 hidden h-screen w-[230px] shrink-0 overflow-y-auto border-l px-[22px] py-[34px] xl:block"
+          data-print-hide
+        >
+          <TableOfContents items={toc} />
+        </aside>
+      ) : null}
     </div>
   );
 }

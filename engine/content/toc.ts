@@ -29,3 +29,22 @@ export function extractToc(mdx: string): TocItem[] {
   }
   return items;
 }
+
+/**
+ * "On this page" list for cheatsheets: the titled blocks (<Formulas>, <Card>, <Note>) in source order.
+ * Ids match the ones those components put on their sections.
+ */
+export function extractCheatsheetToc(mdx: string): TocItem[] {
+  const items: TocItem[] = [];
+  const seen = new Set<string>();
+  const re = /<(?:Formulas|Card|Note)\b[^>]*?\btitle=(?:"([^"]+)"|'([^']+)')/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(mdx))) {
+    const text = (m[1] ?? m[2]).trim();
+    const id = new GithubSlugger().slug(text);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    items.push({ id, text, depth: 2 });
+  }
+  return items;
+}

@@ -291,6 +291,14 @@
   padding: 0.5rem 0.75rem;
   text-align: left;
 }
+/* Tables inside cheatsheet cards fill the card; columns never shrink below 6rem, so a very wide table scrolls sideways. */
+.doc .card .table-wrap {
+  margin: 0.5rem 0;
+}
+.doc .card th,
+.doc .card td {
+  min-width: 6rem;
+}
 .doc th {
   background: var(--subtle);
   font-weight: 600;
