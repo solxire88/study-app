@@ -32,7 +32,7 @@ you can see everything working before you write a line of your own.
 - [What a module looks like](#what-a-module-looks-like)
 - [Interactive widgets](#interactive-widgets)
 - [Quick start](#quick-start)
-- [Make a study site for your own module](#make-a-study-site-for-your-own-module)
+- [Make a study site for your own module](#make-a-study-site-for-your-own-module) (including the [ready-made AI agents](#ready-made-agents-and-skills))
 - [How to study with it](#how-to-study-with-it)
 - [Content format at a glance](#content-format-at-a-glance)
 - [Writing your own widget](#writing-your-own-widget)
@@ -226,6 +226,32 @@ on a small graph, and use it in the lesson and in the solution of exercise 2.
 Read the result against your course: the assistant is told to extract, not invent, but you know the
 material best.
 
+#### Ready-made agents and skills
+
+The template includes one skill and one agent per content type in `.claude/`, so you do not have to write
+those prompts yourself. Drop the course files into `sources/<slug>/` (see [sources/README.md](./sources/README.md)),
+then ask Claude Code to run an agent for one chapter at a time:
+
+| Content | Agent | Reads from `sources/<slug>/` |
+| --- | --- | --- |
+| Lesson | `study-app-lesson-writer` | `lecture/` |
+| Quiz | `study-app-quiz-writer` | `lecture/`, `exams/` (style only) |
+| TD with step-by-step solutions | `study-app-td-writer` | `td/`, `solution/` |
+| TP from a lab notebook | `study-app-tp-writer` | `tp/` |
+| Cheatsheet | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
+
+```text
+Use the study-app-lesson-writer agent on the chapter "routing".
+```
+
+Do the lesson first, since the quiz and cheatsheet read it. Each agent reads the source page by page,
+lists everything it must cover, writes the file, runs `typecheck`, `validate` and `build`, checks the page
+in a browser, and ends with a short report of what it covered, what it left out and what it could not read.
+There is also a `solve-td` skill that turns a TD into a LaTeX PDF.
+
+The helpers are generic. Each skill starts with a "Module settings" block (source folders, language, lab
+format); edit it in your module's copy to fit the course. `update-engine` never overwrites `.claude/`.
+
 ### 5. Check and build
 
 ```bash
@@ -378,6 +404,8 @@ npm run update-engine [remote] [branch]       # pull engine updates from the tem
 ```text
 content/                    your module: the only folder you normally edit
 public/content/             images used by the content
+sources/<slug>/             your original course files, read by the AI helpers (optional)
+.claude/agents, skills/     AI helpers that fill a chapter from its sources (clone-owned)
 components/interactive/
   registry.ts               the widgets available in MDX
   builtin.ts                built-in widgets (template-owned)

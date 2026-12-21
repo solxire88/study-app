@@ -1,0 +1,46 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{prim}{HTML}{1F4E79}
+\hypersetup{colorlinks=true,linkcolor=prim}
+
+% --- boxes -----------------------------------------------------------
+\newtcolorbox{prereq}[1]{colback=blue!4,colframe=prim,fonttitle=\bfseries,title={#1},breakable}
+\newtcolorbox{method}{colback=gray!8,colframe=gray!60,boxrule=.4pt,breakable,
+  before upper={\textbf{Method. }}}
+\newcommand{\answer}[1]{\begin{center}\tcbox[colback=green!8,colframe=green!45!black,boxrule=.6pt]{$\displaystyle #1$}\end{center}}
+\newcommand{\goal}[1]{\par\noindent\textbf{Goal.} #1\par\smallskip}
+\newcommand{\interp}[1]{\par\smallskip\noindent\textbf{Interpretation / check.} #1\par}
+
+\title{\textbf{TD -- Solution}\\\large Module title -- course method}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\part{Prerequisites from the course}
+% one prereq box per concept
+
+\part{Solution}
+\section{Exercise 1}
+\subsection{Question 1}
+\goal{...}
+\begin{method}...\end{method}
+% computation
+\answer{...}
+\interp{...}
+
+\end{document}

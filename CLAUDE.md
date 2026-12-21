@@ -12,6 +12,7 @@ Filling a module means writing files in `/content`, and sometimes adding a widge
 | Built-in widgets | `components/interactive/builtin.ts` + the widget files it imports, `components/interactive/lib/` | **TEMPLATE-OWNED.** Never edit in a module clone. |
 | Extension | `/components/interactive` (everything else, incl. `registry.ts`) | **EXTENSION ZONE.** Add widgets here, one per file. |
 | Content | `/content` (+ `/public/content` for images) | **FILLED PER CLONE.** All module text lives here. |
+| AI helpers | `/.claude` (agents and skills), `/sources` (course files) | **CLONE-OWNED.** Set up once, then tune per module. `update-engine` never touches them. |
 
 `/app` only holds thin route files that re-export from `/engine`. It is part of the locked zone.
 
@@ -231,6 +232,24 @@ console.log(sigmoid(0));
 5. **Keep it short**: bullet points and short paragraphs. Drop slide boilerplate (titles, page numbers, logos).
 6. **Images**: put them in `public/content/<slug>/` and reference them as `/content/<slug>/fig.png` with alt text.
 7. Run `npm run validate`, then `npm run dev`, and read every converted page once.
+
+## 5b. AI helpers: agents and skills
+
+`.claude/` holds one skill and one agent per content type. They follow the rules above and add the method:
+read the source, map what it covers, write the file, run the checks, look at the page in a browser.
+
+| Content | Skill | Agent (one chapter per run) | Reads from `sources/<slug>/` |
+| --- | --- | --- | --- |
+| `lesson.mdx` | `study-app-lesson` | `study-app-lesson-writer` | `lecture/` |
+| `quiz.json` | `study-app-quiz` | `study-app-quiz-writer` | `lecture/`, `exams/` (style only) |
+| `td.mdx` | `study-app-td` | `study-app-td-writer` | `td/`, `solution/` |
+| `tp.mdx` | `study-app-tp` | `study-app-tp-writer` | `tp/` |
+| `cheatsheet.mdx` | `study-app-cheatsheet` | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
+| LaTeX PDF of a TD | `solve-td` | none | `td/`, `lecture/` |
+
+Order per chapter: lesson first, then quiz, TD, TP and cheatsheet (they read the finished lesson).
+Each skill starts with a "Module settings" block: edit it in a clone to match the course (folders, language,
+lab format). Keep the method below it. Agents never edit the locked zones, deploy, commit or push.
 
 ## 6. Commands
 
