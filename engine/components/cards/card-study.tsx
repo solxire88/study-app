@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Eye, RotateCcw, Shuffle, X } from "lucide-react";
 import { Button } from "@/engine/ui/button";
 import { cn } from "@/engine/lib/utils";
+import { dialogOpen, inField, onControl, withModifier } from "@/engine/lib/keys";
 import { seededShuffle, type Box } from "@/engine/lib/cards-store";
 import type { PoolCard } from "./cards-app";
 
@@ -82,14 +83,13 @@ export function CardStudy({
     setFlipped(false);
   };
 
-  // Keyboard: Space flips (when no button has focus), 1 = missed, 2 = knew it.
+  // Keyboard: Space flips (unless a control has focus and uses it), 1 = missed, 2 = knew it.
   useEffect(() => {
     if (!current) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
-      if (e.key === " " && t === document.body) {
+      if (withModifier(e) || inField(e) || dialogOpen()) return;
+      // Once the answer is open, Space scrolls the page as usual.
+      if (e.key === " " && !flipped && !onControl(e)) {
         e.preventDefault();
         setFlipped(true);
       }
@@ -179,16 +179,16 @@ export function CardStudy({
             <>
               <Button variant="outline" className="min-h-12 flex-1" onClick={() => answer(false)}>
                 Missed
-                <span className="text-xs font-normal text-muted-foreground">1</span>
+                <span className="text-xs font-normal text-muted-foreground pointer-coarse:hidden">1</span>
               </Button>
               <Button className="min-h-12 flex-1" onClick={() => answer(true)}>
                 Knew it
-                <span className="text-xs font-normal opacity-80">2</span>
+                <span className="text-xs font-normal opacity-80 pointer-coarse:hidden">2</span>
               </Button>
             </>
           )}
         </div>
-        <p className="mt-3 hidden text-center text-xs text-muted-foreground sm:block">Space shows the answer. Press 1 for missed, 2 for knew it.</p>
+        <p className="mt-3 hidden text-center text-xs text-muted-foreground sm:block pointer-coarse:hidden">Space shows the answer. Press 1 for missed, 2 for knew it.</p>
       </section>
     );
   }
@@ -242,7 +242,7 @@ export function CardStudy({
               aria-pressed={(seed !== 0) === o.v}
               onClick={() => setSeed(o.v ? seed || (Date.now() % 2147483646) + 1 : 0)}
               className={cn(
-                "inline-flex min-h-10 cursor-pointer items-center rounded-[7px] px-3.5 text-[13px]",
+                "inline-flex min-h-11 cursor-pointer items-center rounded-[7px] px-3.5 text-[13px]",
                 ring,
                 (seed !== 0) === o.v ? "bg-background font-semibold shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-muted-foreground hover:text-foreground",
               )}

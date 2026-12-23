@@ -1,11 +1,11 @@
 "use client";
 // LOCKED (engine zone). Collapsible box used for Learning objectives / Prerequisites / TL;DR.
 import { useState } from "react";
-import { ChevronRight, CircleCheckBig, Clock, Zap } from "lucide-react";
+import { ChevronRight, ListChecks, Target, Zap } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/engine/ui/collapsible";
 import { cn } from "@/engine/lib/utils";
 
-const ICONS = { objectives: Clock, prerequisites: CircleCheckBig, tldr: Zap } as const;
+const ICONS = { objectives: Target, prerequisites: ListChecks, tldr: Zap } as const;
 
 export function InfoBox({
   title,

@@ -3,9 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { TocItem } from "@/engine/content/toc";
 import { cn } from "@/engine/lib/utils";
+import { useRememberPlace } from "./continue";
 
 export function TableOfContents({ items }: { items: TocItem[] }) {
   const [active, setActive] = useState<string | null>(items[0]?.id ?? null);
+  const remember = useRememberPlace();
   const listRef = useRef<HTMLUListElement>(null);
   const [marker, setMarker] = useState<{ top: number; height: number } | null>(null);
 
@@ -17,6 +19,7 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
 
   useEffect(() => {
     let frame = 0;
+    let place = "";
     const update = () => {
       frame = 0;
       let current: string | null = items[0]?.id ?? null;
@@ -29,6 +32,12 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
         current = items[items.length - 1]?.id ?? current;
       }
       setActive(current);
+      // "Continue" on the home page returns to this heading (or to the top of the page).
+      const item = window.scrollY > 200 ? items.find((i) => i.id === current) : undefined;
+      if (place !== (item?.id ?? "")) {
+        place = item?.id ?? "";
+        remember(place, item?.text);
+      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -41,7 +50,7 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [items]);
+  }, [items, remember]);
 
   return (
     <nav aria-label="On this page">

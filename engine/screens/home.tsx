@@ -1,9 +1,10 @@
 // LOCKED (engine zone). Home: featured tiles + chapter list.
 import Link from "next/link";
-import { BookMarked, ClipboardCheck } from "lucide-react";
-import { getModule, getNav } from "@/engine/content/loader";
+import { BookMarked, ClipboardCheck, Layers } from "lucide-react";
+import { getCards, getModule, getNav } from "@/engine/content/loader";
 import { getExamSources } from "./exercises";
 import { ChapterDoneMark } from "@/engine/components/actions";
+import { ContinueRow } from "@/engine/components/continue";
 import { capsClass } from "@/engine/components/page-header";
 import { cn, sectionSummary } from "@/engine/lib/utils";
 
@@ -11,15 +12,18 @@ export function HomeScreen() {
   const nav = getNav();
   const mod = getModule();
   const examCount = getExamSources().reduce((n, s) => n + s.set.exercises.length, 0);
+  const cardCount = mod.chapters.reduce((n, c) => n + (getCards(c.slug)?.cards.length ?? 0), 0);
 
   return (
     <div className="mx-auto max-w-[920px] px-5 py-8 sm:px-8 lg:px-[52px] lg:py-10">
       <h1 className="text-[1.625rem] font-bold tracking-[-0.02em] sm:text-[1.8125rem]">{mod.title}</h1>
       <p className="mt-2.5 mb-[26px] max-w-[620px] text-[15px] leading-[1.55] text-muted-foreground">
-        Lessons, quizzes, TDs, TPs, exam exercises and cheatsheets — the whole module in one place.
+        Lessons, quizzes, TDs, TPs, exam exercises and cheatsheets — the whole module in one place. A TD is an exercise sheet to solve on paper; a TP is a practical lab.
       </p>
 
-      <div className="mb-[30px] grid gap-4 sm:grid-cols-2">
+      <ContinueRow />
+
+      <div className="mb-[30px] grid gap-4 md:grid-cols-3">
         <Link
           href="/exam/"
           className="flex min-h-[72px] items-center gap-3.5 rounded-[14px] bg-accent px-5 py-[18px] text-accent-foreground transition-[background-color,transform] duration-150 ease-out hover:bg-accent/90 active:scale-[0.99]"
@@ -40,6 +44,18 @@ export function HomeScreen() {
           <span>
             <span className="block text-[15px] font-semibold">All formulas</span>
             <span className="block text-[12.5px] text-muted-foreground">Every chapter cheatsheet on one page</span>
+          </span>
+        </Link>
+        <Link
+          href="/cards/"
+          className="flex min-h-[72px] items-center gap-3.5 rounded-[14px] border border-accent-border bg-accent-soft px-5 py-[18px] transition-[border-color,transform] duration-150 ease-out hover:border-accent active:scale-[0.99]"
+        >
+          <Layers className="size-[22px] shrink-0 text-accent" aria-hidden="true" />
+          <span>
+            <span className="block text-[15px] font-semibold">Cards</span>
+            <span className="block text-[12.5px] text-muted-foreground">
+              {cardCount > 0 ? `${cardCount} flashcard${cardCount > 1 ? "s" : ""} for the whole module` : "Flashcards for the whole module"}
+            </span>
           </span>
         </Link>
       </div>

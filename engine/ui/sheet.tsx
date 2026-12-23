@@ -24,6 +24,7 @@ export function SheetContent({ className, children, ...props }: React.ComponentP
         {children}
         <Dialog.Close
           className="absolute top-1.5 right-1.5 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          data-sheet-close
           aria-label="Close navigation"
         >
           <X className="size-5" />

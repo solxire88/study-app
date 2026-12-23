@@ -112,9 +112,10 @@ export function SidebarContent() {
   );
 }
 
+/** Desktop only. The hidden state is the data-sidebar attribute on <html>, see globals.css and sidebar-toggle.tsx. */
 export function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-[264px] border-r bg-sidebar lg:block" data-print-hide>
+    <aside id="app-sidebar" className="app-sidebar fixed inset-y-0 left-0 hidden w-[264px] border-r bg-sidebar lg:block" data-print-hide>
       <SidebarContent />
     </aside>
   );

@@ -2,6 +2,7 @@
 // LOCKED (engine zone). Deck state for the global Cards page, kept in localStorage (no backend):
 //  - excluded: chapters left out of the deck       - removed: built-in cards hidden by the learner
 //  - mine: cards the learner wrote                 - boxes: Leitner box per card (no clock, fully deterministic)
+//  - times: when each card was last graded (only used to merge a backup: the newer box wins)
 //  - seed: 0 = deck order, otherwise a seeded shuffle
 import { useCallback, useMemo } from "react";
 import { readKey, usePersisted, writeKey } from "@/engine/lib/persisted";
@@ -24,6 +25,8 @@ export interface DeckBackup {
   removed: string[];
   mine: MyCard[];
   boxes: Record<string, Box>;
+  /** Missing in older backups. */
+  times: Record<string, number>;
   seed: number;
 }
 
@@ -61,6 +64,86 @@ export const parseBoxes = (raw: string): Record<string, Box> => {
   }
 };
 
+export const parseTimes = (raw: string): Record<string, number> => {
+  try {
+    const v = JSON.parse(raw);
+    return isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => typeof e[1] === "number")) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** Reads a backup file. Unknown or damaged entries are dropped; null when it is not a cards backup at all. */
+export function parseBackup(data: unknown): DeckBackup | null {
+  if (!isObj(data) || data.version !== 1) return null;
+  return {
+    version: 1,
+    excluded: Array.isArray(data.excluded) ? data.excluded.filter(isStr) : [],
+    removed: Array.isArray(data.removed) ? data.removed.filter(isStr) : [],
+    mine: parseMine(JSON.stringify(data.mine ?? [])),
+    boxes: parseBoxes(JSON.stringify(data.boxes ?? {})),
+    times: parseTimes(JSON.stringify(data.times ?? {})),
+    seed: typeof data.seed === "number" ? data.seed : 0,
+  };
+}
+
+/**
+ * Adds a backup to the current deck without losing anything. Chapter choices and card order stay as they are here.
+ * - Own cards: union by id. Ids are short (u1, u2...), so two devices can use the same id for different cards:
+ *   then both are kept and the imported one gets a new id.
+ * - Progress: the box graded last wins. Without dates (older backups), the higher box wins.
+ */
+export function mergeBackup(current: DeckBackup, file: DeckBackup): DeckBackup {
+  const mine = [...current.mine];
+  const boxes = { ...current.boxes };
+  const times = { ...current.times };
+  const newKey = new Map<string, string>();
+  const same = (a: MyCard, b: MyCard) => a.chapter === b.chapter && a.front === b.front && a.back === b.back;
+
+  for (const card of file.mine) {
+    let id = card.id;
+    const clash = mine.find((c) => c.id === id);
+    if (!clash) mine.push(card);
+    else if (!same(clash, card)) {
+      const twin = mine.find((c) => same(c, card));
+      id = twin?.id ?? nextMineId([...mine, ...file.mine]);
+      if (!twin) mine.push({ ...card, id });
+    }
+    newKey.set(mineKey(card.id), mineKey(id));
+  }
+
+  for (const [fileKey, box] of Object.entries(file.boxes)) {
+    const key = newKey.get(fileKey) ?? fileKey;
+    const theirs = file.times[fileKey] ?? 0;
+    const ours = times[key] ?? 0;
+    const here = boxes[key] ?? 0;
+    if (here === 0 || theirs > ours || (theirs === ours && box > here)) {
+      boxes[key] = box;
+      if (theirs) times[key] = theirs;
+    }
+  }
+  return { ...current, removed: [...new Set([...current.removed, ...file.removed])], mine, boxes, times };
+}
+
+export interface DeckChange {
+  added: number;
+  removed: number;
+  changed: number;
+}
+
+/** What going from one deck to another adds, removes and changes. Shown before an import. */
+export function compareDecks(from: DeckBackup, to: DeckBackup): { mine: DeckChange; hidden: DeckChange; progress: DeckChange } {
+  const diff = (a: Map<string, string>, b: Map<string, string>): DeckChange => ({
+    added: [...b.keys()].filter((id) => !a.has(id)).length,
+    removed: [...a.keys()].filter((id) => !b.has(id)).length,
+    changed: [...b].filter(([id, v]) => a.has(id) && a.get(id) !== v).length,
+  });
+  const mine = (d: DeckBackup) => new Map(d.mine.map((c) => [c.id, JSON.stringify([c.chapter, c.front, c.back])]));
+  const hidden = (d: DeckBackup) => new Map(d.removed.map((id) => [id, ""]));
+  const progress = (d: DeckBackup) => new Map(Object.entries(d.boxes).map(([id, b]) => [id, String(b)]));
+  return { mine: diff(mine(from), mine(to)), hidden: diff(hidden(from), hidden(to)), progress: diff(progress(from), progress(to)) };
+}
+
 export const builtinKey = (chapter: string, id: string) => `${chapter}/${id}`;
 export const mineKey = (id: string) => `mine/${id}`;
 
@@ -72,18 +155,21 @@ export function useDeckState() {
   const [removedRaw, setRemovedRaw] = usePersisted(k(storageKey, "removed"));
   const [mineRaw, setMineRaw] = usePersisted(k(storageKey, "mine"));
   const [boxesRaw, setBoxesRaw] = usePersisted(k(storageKey, "boxes"));
+  const [timesRaw, setTimesRaw] = usePersisted(k(storageKey, "times"));
   const [seedRaw, setSeedRaw] = usePersisted(k(storageKey, "seed"));
 
   const excluded = useMemo(() => parseStrings(excludedRaw), [excludedRaw]);
   const removed = useMemo(() => parseStrings(removedRaw), [removedRaw]);
   const mine = useMemo(() => parseMine(mineRaw), [mineRaw]);
   const boxes = useMemo(() => parseBoxes(boxesRaw), [boxesRaw]);
+  const times = useMemo(() => parseTimes(timesRaw), [timesRaw]);
   const seed = Number(seedRaw) || 0;
 
   const setExcluded = useCallback((v: string[]) => setExcludedRaw(v.length ? JSON.stringify(v) : ""), [setExcludedRaw]);
   const setRemoved = useCallback((v: string[]) => setRemovedRaw(v.length ? JSON.stringify(v) : ""), [setRemovedRaw]);
   const setMine = useCallback((v: MyCard[]) => setMineRaw(v.length ? JSON.stringify(v) : ""), [setMineRaw]);
   const setBoxes = useCallback((v: Record<string, Box>) => setBoxesRaw(Object.keys(v).length ? JSON.stringify(v) : ""), [setBoxesRaw]);
+  const setTimes = useCallback((v: Record<string, number>) => setTimesRaw(Object.keys(v).length ? JSON.stringify(v) : ""), [setTimesRaw]);
   const setSeed = useCallback((v: number) => setSeedRaw(v ? String(v) : ""), [setSeedRaw]);
 
   /** Moves one card between boxes. Missed -> box 1. Knew it -> 0 or 1 becomes 2, 2 becomes 3. */
@@ -92,32 +178,59 @@ export function useDeckState() {
       const cur = boxes[key] ?? 0;
       const next: Box = !knew ? 1 : cur >= 2 ? 3 : 2;
       setBoxes({ ...boxes, [key]: next });
+      setTimes({ ...times, [key]: Date.now() });
     },
-    [boxes, setBoxes],
+    [boxes, times, setBoxes, setTimes],
   );
 
   const backup = useCallback(
-    (): DeckBackup => ({ version: 1, excluded, removed, mine, boxes, seed }),
-    [excluded, removed, mine, boxes, seed],
+    (): DeckBackup => ({ version: 1, excluded, removed, mine, boxes, times, seed }),
+    [excluded, removed, mine, boxes, times, seed],
   );
 
-  /** Returns an error message, or null when the file was applied. */
+  /** Replaces the whole deck (import, and undo of an import). */
   const restore = useCallback(
-    (data: unknown): string | null => {
-      if (!isObj(data) || data.version !== 1) return "This file is not a cards backup (version 1).";
-      setExcluded(Array.isArray(data.excluded) ? data.excluded.filter(isStr) : []);
-      setRemoved(Array.isArray(data.removed) ? data.removed.filter(isStr) : []);
-      setMine(parseMine(JSON.stringify(data.mine ?? [])));
-      setBoxes(parseBoxes(JSON.stringify(data.boxes ?? {})));
-      setSeed(typeof data.seed === "number" ? data.seed : 0);
-      return null;
+    (d: DeckBackup) => {
+      setExcluded(d.excluded);
+      setRemoved(d.removed);
+      setMine(d.mine);
+      setBoxes(d.boxes);
+      setTimes(d.times);
+      setSeed(d.seed);
     },
-    [setExcluded, setRemoved, setMine, setBoxes, setSeed],
+    [setExcluded, setRemoved, setMine, setBoxes, setTimes, setSeed],
   );
 
-  const resetProgress = useCallback(() => setBoxes({}), [setBoxes]);
+  /** Deletes an own card with its progress. Returns a function that puts both back, safe to call later and from another page. */
+  const deleteMine = useCallback(
+    (id: string): (() => void) => {
+      const key = mineKey(id);
+      const at = mine.findIndex((c) => c.id === id);
+      const card = mine[at];
+      if (!card) return () => {};
+      const { [key]: box, ...otherBoxes } = boxes;
+      const { [key]: time, ...otherTimes } = times;
+      setMine(mine.filter((c) => c.id !== id));
+      setBoxes(otherBoxes);
+      setTimes(otherTimes);
+      return () => {
+        // Read again: the deck may have changed since.
+        const now = parseMine(readKey(k(storageKey, "mine")));
+        const free = now.some((c) => c.id === id) ? nextMineId(now) : id;
+        setMine([...now.slice(0, at), { ...card, id: free }, ...now.slice(at)]);
+        if (box) setBoxes({ ...parseBoxes(readKey(k(storageKey, "boxes"))), [mineKey(free)]: box });
+        if (time) setTimes({ ...parseTimes(readKey(k(storageKey, "times"))), [mineKey(free)]: time });
+      };
+    },
+    [mine, boxes, times, storageKey, setMine, setBoxes, setTimes],
+  );
 
-  return { excluded, removed, mine, boxes, seed, setExcluded, setRemoved, setMine, setSeed, grade, backup, restore, resetProgress };
+  const resetProgress = useCallback(() => {
+    setBoxes({});
+    setTimes({});
+  }, [setBoxes, setTimes]);
+
+  return { excluded, removed, mine, boxes, seed, setExcluded, setRemoved, setMine, setSeed, grade, backup, restore, deleteMine, resetProgress };
 }
 
 /** Adds a card from outside the Cards page (the "Add to cards" button on a quiz question). Returns false if it already exists. */

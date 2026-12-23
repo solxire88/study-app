@@ -3,6 +3,7 @@ import path from "node:path";
 import { getChapterRef, getChapterSections, getQuiz } from "@/engine/content/loader";
 import { Mdx } from "@/engine/mdx/render";
 import { QuizRunner, type RenderedQuestion } from "@/engine/components/quiz-runner";
+import { ChapterPager } from "@/engine/components/chapter-pager";
 import { EmptyState, PageHeader, chapterEyebrow } from "@/engine/components/page-header";
 
 export function QuizScreen({ slug }: { slug: string }) {
@@ -21,6 +22,7 @@ export function QuizScreen({ slug }: { slug: string }) {
         <EmptyState>
           No questions yet. Add them to <code>{file}</code>.
         </EmptyState>
+        <ChapterPager slug={slug} section="quiz" />
       </div>
     );
   }
@@ -30,7 +32,7 @@ export function QuizScreen({ slug }: { slug: string }) {
     return {
       id: q.id ?? `q${i + 1}`,
       prompt: <Mdx source={q.prompt} file={`${where}.prompt)`} tight />,
-      choices: q.choices.map((c, j) => <Mdx key={j} source={c} file={`${where}.choices[${j}])`} tight />),
+      choices: q.choices.map((c, j) => <Mdx key={j} source={c} file={`${where}.choices[${j}])`} tight zoom={false} />),
       answerIndex: q.answerIndex,
       promptSource: q.prompt,
       answerSource: q.choices[q.answerIndex],
@@ -48,6 +50,9 @@ export function QuizScreen({ slug }: { slug: string }) {
         nextHref={`/chapters/${slug}/${next}/`}
         nextLabel={nextLabel}
       />
+      <div className="mx-auto max-w-[640px]">
+        <ChapterPager slug={slug} section="quiz" />
+      </div>
     </div>
   );
 }

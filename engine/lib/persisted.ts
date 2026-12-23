@@ -2,8 +2,11 @@
 // LOCKED (engine zone). Tiny localStorage-backed state: layout choice, exercise marks, scratch answers.
 // Values are plain strings so useSyncExternalStore snapshots stay referentially stable. No backend.
 import { useCallback, useSyncExternalStore } from "react";
+import { toast } from "@/engine/lib/toast";
 
 const listeners = new Set<() => void>();
+/** Values the browser refused to store (storage full or disabled): kept until the page is closed. */
+const unsaved = new Map<string, string>();
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
@@ -15,6 +18,8 @@ function subscribe(cb: () => void) {
 }
 
 function read(key: string): string {
+  const pending = unsaved.get(key);
+  if (pending !== undefined) return pending;
   try {
     return window.localStorage.getItem(key) ?? "";
   } catch {
@@ -22,12 +27,14 @@ function read(key: string): string {
   }
 }
 
-function write(key: string, value: string) {
+function write(key: string, value: string, quiet = false) {
   try {
     if (value) window.localStorage.setItem(key, value);
     else window.localStorage.removeItem(key);
+    unsaved.delete(key);
   } catch {
-    /* storage full or disabled: best effort */
+    unsaved.set(key, value);
+    if (!quiet) toast("Could not save on this device. This change is lost when you close the page.");
   }
   listeners.forEach((l) => l());
 }
@@ -54,6 +61,6 @@ export function usePersistedMap(prefix: string, ids: string[]): Record<string, s
   return out;
 }
 
-/** Non-hook access for event handlers that need read-modify-write. */
+/** Non-hook access for event handlers that need read-modify-write. `quiet` skips the "could not save" message. */
 export const readKey = read;
 export const writeKey = write;

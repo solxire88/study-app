@@ -6,6 +6,7 @@ import { getChapterRef, getLesson } from "@/engine/content/loader";
 import { extractToc } from "@/engine/content/toc";
 import { Mdx } from "@/engine/mdx/render";
 import { InfoBox } from "@/engine/components/info-box";
+import { ChapterPager } from "@/engine/components/chapter-pager";
 import { MarkDoneButton } from "@/engine/components/actions";
 import { EmptyState, PageHeader, chapterEyebrow } from "@/engine/components/page-header";
 import { TableOfContents } from "@/engine/components/toc";
@@ -78,6 +79,7 @@ export function LessonScreen({ slug }: { slug: string }) {
               </Link>
             </Button>
           </footer>
+          <ChapterPager slug={slug} section="lesson" />
         </div>
       </article>
 

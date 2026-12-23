@@ -16,6 +16,7 @@ export interface WidgetFrameProps {
 export function WidgetFrame({ title, hint, footer, className, children }: WidgetFrameProps) {
   return (
     <section
+      data-widget
       aria-label={title}
       className={cx(
         "my-5 break-inside-avoid overflow-hidden rounded-xl border bg-background text-[13.5px] leading-normal text-foreground",

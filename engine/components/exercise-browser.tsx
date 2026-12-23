@@ -4,16 +4,21 @@
 // Layout: a sticky list of exercises (a dropdown on small screens), then the problem and a
 // "hints and solution" column. Three layouts (side by side, stacked, focus) are remembered per device.
 // Per-exercise marks (done / revisit) live in localStorage. No backend.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, EyeOff, Lightbulb, Link2 } from "lucide-react";
 import { Button } from "@/engine/ui/button";
-import { cn } from "@/engine/lib/utils";
+import { cn, hashId } from "@/engine/lib/utils";
+import { toast } from "@/engine/lib/toast";
+import { dialogOpen, inSideScroller, inWidget, onControl, withModifier } from "@/engine/lib/keys";
 import { usePersisted, usePersistedMap } from "@/engine/lib/persisted";
 import { useNav } from "@/engine/components/nav-context";
-import { CopyButton } from "@/engine/components/code-block";
+import { useRememberPlace } from "@/engine/components/continue";
+import { CopyButton, copyText } from "@/engine/components/code-block";
 
 export interface RenderedExercise {
   id: string;
+  /** Storage id of the done / revisit mark: the same exercise has the same one on its TD page and on the exam page. */
+  markId: string;
   title: string;
   statement: React.ReactNode | null;
   hints: React.ReactNode[];
@@ -40,26 +45,53 @@ const LAYOUTS: { id: Layout; label: string; wideOnly?: boolean }[] = [
 const card = "min-w-0 rounded-[13px] border px-5 py-5 sm:px-6 sm:py-6";
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+/** Side by side needs the lg breakpoint; below it the page is stacked whatever the saved choice is. */
+const WIDE = "(min-width: 64rem)";
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const query = window.matchMedia(WIDE);
+      query.addEventListener("change", cb);
+      return () => query.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
+}
+
 function MarkIcon({ mark, className }: { mark: string; className?: string }) {
   if (mark === "done") return <Check className={cn("size-4 text-accent", className)} aria-label="Done" />;
   if (mark === "revisit") return <Bookmark className={cn("size-4 text-accent", className)} aria-label="Revisit later" />;
   return null;
 }
 
-export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup[]; scope: string; kind: "td" | "tp" | "exam" }) {
+export function ExerciseBrowser({ groups, kind }: { groups: ExerciseGroup[]; kind: "td" | "tp" | "exam" }) {
   const { storageKey } = useNav();
-  const base = `${storageKey}:ex:${scope}:`;
+  const base = `${storageKey}:ex:`;
   const all = groups.flatMap((g) => g.exercises);
   const [activeId, setActiveId] = useState(all[0]?.id);
   const topRef = useRef<HTMLDivElement>(null);
   const [layoutRaw, setLayout] = usePersisted(`${storageKey}:ex-layout`);
   const layout: Layout = layoutRaw === "stacked" || layoutRaw === "focus" ? layoutRaw : "side";
-  const marks = usePersistedMap(`${base}m:`, all.map((e) => e.id));
+  const wide = useWide();
+  const selectedLayout: Layout = layout === "side" && !wide ? "stacked" : layout;
+  const marks = usePersistedMap(base, all.map((e) => e.markId));
+  const remember = useRememberPlace();
 
-  // Deep-link support: #<exercise-id>
+  // The address bar decides which exercise is open (#<exercise-id>): on load, when it is edited, and on Back / Forward.
   useEffect(() => {
-    const fromHash = decodeURIComponent(window.location.hash.slice(1));
-    if (fromHash && all.some((e) => e.id === fromHash)) setActiveId(fromHash);
+    const sync = () => {
+      const id = hashId();
+      if (!id) setActiveId(all[0]?.id);
+      else if (all.some((e) => e.id === id)) setActiveId(id);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -68,18 +100,30 @@ export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup
   const prev = all[index - 1];
   const next = all[index + 1];
 
+  // "Continue" on the home page returns to this exercise.
+  useEffect(() => {
+    const id = hashId();
+    if (!id) remember();
+    else if (active && id === active.id) remember(id, active.title);
+  }, [active, remember]);
+
   const select = (id: string, scrollToTop = false) => {
+    if (id === active.id) return;
+    const hash = `#${encodeURIComponent(id)}`;
+    try {
+      window.history.pushState(null, "", hash); // Back returns to the previous exercise
+    } catch {
+      window.location.hash = hash; // some browsers limit how often pushState may be called
+    }
     setActiveId(id);
-    window.history.replaceState(null, "", `#${encodeURIComponent(id)}`);
     if (scrollToTop) topRef.current?.scrollIntoView({ block: "start" });
   };
 
-  // Left / right arrows move between exercises (not while typing).
+  // Left / right arrows move between exercises, unless the focused element has its own use for them.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.shiftKey || withModifier(e) || onControl(e) || inWidget(e) || inSideScroller(e) || dialogOpen()) return;
       if (e.key === "ArrowLeft" && prev) select(prev.id, true);
       if (e.key === "ArrowRight" && next) select(next.id, true);
     };
@@ -90,7 +134,7 @@ export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup
 
   if (!active) return null;
 
-  const doneCount = all.filter((e) => marks[e.id] === "done").length;
+  const doneCount = all.filter((e) => marks[e.markId] === "done").length;
   const noun = kind === "tp" ? "Tasks" : "Exercises";
   let counter = 0;
   const numbered = groups.map((g) => ({ ...g, items: g.exercises.map((ex) => ({ ex, n: ++counter })) }));
@@ -106,13 +150,13 @@ export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup
             <button
               key={l.id}
               type="button"
-              aria-pressed={layout === l.id}
+              aria-pressed={selectedLayout === l.id}
               onClick={() => setLayout(l.id)}
               className={cn(
-                "min-h-10 cursor-pointer items-center justify-center rounded-[7px] px-3.5 text-[13px]",
+                "min-h-11 cursor-pointer items-center justify-center rounded-[7px] px-3.5 text-[13px]",
                 ring,
                 l.wideOnly ? "hidden lg:inline-flex" : "inline-flex",
-                layout === l.id ? "bg-background font-semibold shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-muted-foreground hover:text-foreground",
+                selectedLayout === l.id ? "bg-background font-semibold shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {l.label}
@@ -137,7 +181,7 @@ export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup
               const options = g.items.map(({ ex, n }) => (
                 <option key={ex.id} value={ex.id}>
                   {n}. {ex.title}
-                  {marks[ex.id] === "done" ? " (done)" : marks[ex.id] === "revisit" ? " (revisit)" : ""}
+                  {marks[ex.markId] === "done" ? " (done)" : marks[ex.markId] === "revisit" ? " (revisit)" : ""}
                 </option>
               ));
               return g.label ? (
@@ -174,7 +218,7 @@ export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup
                         <span className="w-5 shrink-0 text-right text-muted-foreground tabular-nums">{n}</span>
                         <span className="min-w-0 flex-1">{ex.title}</span>
                         <span className="mt-0.5 size-4 shrink-0">
-                          <MarkIcon mark={marks[ex.id]} />
+                          <MarkIcon mark={marks[ex.markId]} />
                         </span>
                       </button>
                     </li>
@@ -197,7 +241,7 @@ export function ExerciseBrowser({ groups, scope, kind }: { groups: ExerciseGroup
             ) : (
               <span />
             )}
-            <span className="hidden text-xs text-muted-foreground sm:inline">Use the left and right arrow keys</span>
+            <span className="hidden text-xs text-muted-foreground sm:inline pointer-coarse:hidden">Use the left and right arrow keys</span>
             {next ? (
               <Button variant="outline" onClick={() => select(next.id, true)} className="min-w-0 justify-end">
                 <span className="truncate">Next</span>
@@ -224,8 +268,7 @@ function ExerciseView({ exercise, base, layout }: { exercise: RenderedExercise; 
   const [stage, setStage] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
-  const [mark, setMark] = usePersisted(`${base}m:${exercise.id}`);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [mark, setMark] = usePersisted(`${base}${exercise.markId}`);
 
   const total = exercise.steps.length;
   const hasAnswer = exercise.finalAnswer !== null;
@@ -238,13 +281,8 @@ function ExerciseView({ exercise, base, layout }: { exercise: RenderedExercise; 
   const toggleMark = (m: Mark) => setMark(mark === m ? "" : m);
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#${encodeURIComponent(exercise.id)}`);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1600);
-    } catch {
-      /* clipboard blocked */
-    }
+    const ok = await copyText(`${window.location.origin}${window.location.pathname}#${encodeURIComponent(exercise.id)}`);
+    if (ok) toast("Link to this exercise copied.");
   };
 
   const markBtn = (m: Mark, label: string, icon: React.ReactNode) => (
@@ -297,8 +335,8 @@ function ExerciseView({ exercise, base, layout }: { exercise: RenderedExercise; 
           {markBtn("done", "Done", <Check aria-hidden="true" />)}
           {markBtn("revisit", "Revisit later", <Bookmark aria-hidden="true" />)}
           <Button variant="ghost" onClick={copyLink} className="text-muted-foreground">
-            {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
-            {linkCopied ? "Link copied" : "Copy link"}
+            <Link2 aria-hidden="true" />
+            Copy link
           </Button>
         </div>
       </section>
@@ -398,7 +436,7 @@ function ExerciseView({ exercise, base, layout }: { exercise: RenderedExercise; 
             <span className="text-sm text-muted-foreground">Final answer</span>
             <div className="ml-auto flex items-center gap-1">
               <div className="text-[15px] font-semibold text-accent [&_p]:text-accent">{exercise.finalAnswer}</div>
-              <CopyButton text={plainAnswer(exercise.finalAnswerSource)} label="Copy answer" className="hover:bg-accent-faint" />
+              <CopyButton text={plainAnswer(exercise.finalAnswerSource)} label="Copy answer" message="Answer copied." className="hover:bg-accent-faint" />
             </div>
           </div>
         ) : null}

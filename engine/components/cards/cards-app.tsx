@@ -75,7 +75,7 @@ export function CardsApp({ chapters }: { chapters: DeckChapter[] }) {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "inline-flex min-h-10 min-w-20 cursor-pointer items-center justify-center rounded-[7px] px-4 text-[13px]",
+                "inline-flex min-h-11 min-w-20 cursor-pointer items-center justify-center rounded-[7px] px-4 text-[13px]",
                 ring,
                 view === v ? "bg-background font-semibold shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-muted-foreground hover:text-foreground",
               )}

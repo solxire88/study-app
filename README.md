@@ -46,7 +46,8 @@ you can see everything working before you write a line of your own.
 
 ### Home
 
-Every chapter with its lesson, quiz, exercises and cheatsheet, plus your progress through the module.
+Every chapter with its lesson, quiz, exercises and cheatsheet, plus your progress through the module and a
+"Continue" link to the last page you were reading.
 
 ![Home page listing the chapters and overall progress](docs/screenshots/home.png)
 
@@ -54,7 +55,8 @@ Every chapter with its lesson, quiz, exercises and cheatsheet, plus your progres
 
 Markdown with headings, tables, inline and display math (KaTeX), learning objectives, prerequisites,
 a TL;DR and an estimated reading time. Every `##` and `###` heading feeds the table of contents on the
-right. Mark a chapter as done when you have finished it.
+right. Click any image to see it full screen, and click it again for its real size. Mark a chapter as done when
+you have finished it.
 
 ![A lesson page: chapter text, a live neuron playground and the table of contents](docs/screenshots/lesson.png)
 
@@ -64,7 +66,8 @@ One deck for the whole module. Each chapter can ship a `cards.json`; the **Cards
 you pick. Flip a card, then mark it missed or knew it. Missed cards come back later in the round, and a
 simple three-box schedule retires cards you have got right twice. You can remove any card, add your own
 (math works) or add a quiz question to your deck from the quiz page, and export everything as a backup.
-Your choices and progress stay in the browser.
+Deleting one of your cards or importing a backup can be undone, and an import shows what it would change before
+you choose to merge it with your deck or replace the deck. Your choices and progress stay in the browser.
 
 ![The Cards page: a card turned over, with Missed and Knew it buttons](docs/screenshots/cards.png)
 
@@ -99,14 +102,15 @@ one page, and both have a print / PDF button.
 ### Exam
 
 Past exam exercises plus the TD and TP exercises of every chapter you mark as exam material, in one
-place, in the same problem and solution format.
+place, in the same problem and solution format. An exercise marked as done on its TD or TP page is also done here.
 
 ![The exam page with exercises grouped by source and a solution open](docs/screenshots/exam.png)
 
 ### Dark mode and phones
 
 Light and dark themes, and a layout that works on a phone: a bottom bar to switch between the lesson,
-quiz, exercises and cheatsheet, and widgets that rearrange themselves for narrow screens.
+quiz, exercises and cheatsheet, and widgets that rearrange themselves for narrow screens. On a computer, the
+sidebar can be hidden for more reading room; the choice is remembered on that device.
 
 <p align="center">
   <img src="docs/screenshots/mobile-lesson.png" width="300" alt="A lesson widget on a phone">
@@ -298,6 +302,18 @@ A routine that follows the layout of each chapter:
 5. **Exam.** Once the chapters are done, work through the exam page under exam conditions.
 
 Mark each chapter as done at the end of its lesson; the sidebar and home page show where you are.
+
+### Keyboard shortcuts
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| `[` | Every page, on a computer | Hide or show the sidebar |
+| `Space` | Cards | Show the answer |
+| `1` / `2` | Cards, answer shown | Missed / Knew it |
+| `Left` / `Right` | TD, TP and Exam | Previous / next exercise |
+| `Escape` | Open image or menu | Close it |
+
+Shortcuts are ignored while you type in a field or use a widget.
 
 ## Content format at a glance
 

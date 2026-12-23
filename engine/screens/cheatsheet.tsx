@@ -5,6 +5,7 @@ import { extractCheatsheetToc } from "@/engine/content/toc";
 import { TableOfContents } from "@/engine/components/toc";
 import { getCheatsheet, getModule } from "@/engine/content/loader";
 import { Mdx } from "@/engine/mdx/render";
+import { ChapterPager } from "@/engine/components/chapter-pager";
 import { PrintButton } from "@/engine/components/actions";
 import { EmptyState, PageHeader, chapterEyebrow } from "@/engine/components/page-header";
 
@@ -39,11 +40,12 @@ export function CheatsheetScreen({ slug }: { slug: string }) {
           data-print-hide
         >
           This cheatsheet is also included in{" "}
-          <Link href="/formulas/" className="font-semibold text-accent underline-offset-2 hover:underline">
+          <Link href="/formulas/" className="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-semibold text-accent underline-offset-2 hover:underline">
             All formulas
           </Link>
           .
         </p>
+        <ChapterPager slug={slug} section="cheatsheet" />
       </div>
       {toc.length > 2 ? (
         <aside
@@ -80,7 +82,7 @@ export function FormulasScreen() {
               <div className="mb-4 flex items-baseline gap-3 border-b pb-2.5">
                 <span className="font-mono text-[12.5px] text-muted-foreground">{String(number).padStart(2, "0")}</span>
                 <h2 id={`f-${ref.slug}`} className="text-[1.1875rem] font-semibold tracking-[-0.015em]">
-                  <Link href={`/chapters/${ref.slug}/cheatsheet/`} className="hover:text-accent">
+                  <Link href={`/chapters/${ref.slug}/cheatsheet/`} className="-my-2 inline-flex min-h-11 items-center hover:text-accent">
                     {ref.title}
                   </Link>
                 </h2>

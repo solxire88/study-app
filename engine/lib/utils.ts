@@ -6,6 +6,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** The id in the address bar (#some-id), or "". */
+export function hashId(): string {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
 type Section = "lesson" | "quiz" | "td" | "tp" | "cheatsheet";
 
 export const SECTION_LABELS: Record<Section, string> = {

@@ -26,6 +26,8 @@ export interface CodePlaygroundProps {
 type LogLine = { kind: "log" | "warn" | "error"; text: string };
 
 const TIMEOUT_MS = 3000;
+/** Editor line height: 13.5px x 1.6, see `theme` below. */
+const LINE_PX = 21.6;
 
 const WORKER_SOURCE = `
 self.onmessage = (e) => {
@@ -125,11 +127,13 @@ const Editor = dynamic(
 );
 
 function EditorPlaceholder() {
-  return <div className="min-h-32 px-4 py-3 font-mono text-sm text-muted-foreground">Loading editor…</div>;
+  return <div className="px-4 py-3 font-mono text-sm text-muted-foreground">Loading editor…</div>;
 }
 
 export function CodePlayground({ code = "", title }: CodePlaygroundProps) {
   const initial = code.trim();
+  // Reserve the editor's height (lines plus its 16px paddings), so the page does not move when it loads.
+  const editorHeight = initial.split("\n").length * LINE_PX + 32;
   const hostRef = useRef<HTMLDivElement>(null);
   const currentCode = useRef(initial);
   const [visible, setVisible] = useState(false);
@@ -164,7 +168,7 @@ export function CodePlayground({ code = "", title }: CodePlaygroundProps) {
   };
 
   return (
-    <div ref={hostRef} className="my-[18px] overflow-hidden rounded-xl border border-accent-border bg-accent-faint" data-print-hide>
+    <div ref={hostRef} data-widget className="my-[18px] overflow-hidden rounded-xl border border-accent-border bg-accent-faint" data-print-hide>
       <div className="flex items-center justify-between gap-2 py-1.5 pr-1.5 pl-[18px]">
         <span className="flex items-center gap-2 text-[13px] font-semibold text-accent">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[15px] fill-none stroke-current stroke-2">
@@ -184,7 +188,11 @@ export function CodePlayground({ code = "", title }: CodePlaygroundProps) {
           {running ? "Running…" : "Run"}
         </button>
       </div>
-      <div className="border-y border-accent-border bg-background [&_.cm-gutterElement]:!text-[11.5px] [&_.cm-gutterElement]:!leading-[21.6px]">
+      <div
+        style={{ minHeight: editorHeight + 2 }}
+        // Sandpack guesses light or dark from the theme colours and cannot read CSS variables: follow the app instead.
+        className="border-y border-accent-border bg-background [&_.sp-wrapper]:![color-scheme:inherit] [&_.cm-gutterElement]:!text-[11.5px] [&_.cm-gutterElement]:!leading-[21.6px]"
+      >
         {visible ? <Editor code={initial} onChange={onChange} /> : <EditorPlaceholder />}
       </div>
       <div aria-live="polite">

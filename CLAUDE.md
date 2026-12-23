@@ -238,6 +238,8 @@ console.log(sigmoid(0));
 5. Style with the design tokens only (`bg-accent-soft`, `text-muted-foreground`, `border`, `rounded-xl`...).
    No hard-coded colours, which would break dark mode and the accent knob.
    Touch targets ≥ 44px; `aria-label` on icon-only buttons.
+   Wrap the widget in `WidgetFrame`, or put `data-widget` on its outer element, so the app's keyboard shortcuts
+   ignore keys pressed inside it.
 6. Register it: import it in `components/interactive/registry.ts` and add one line to `registry`.
    Engine components (`Formulas`, `Formula`, `Cards`, `Card`, `Note`) win name clashes, so pick another name.
 7. Use it in MDX, then run `npm run typecheck && npm run validate && npm run build`.

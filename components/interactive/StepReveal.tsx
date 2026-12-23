@@ -33,7 +33,7 @@ export function StepReveal({ title, children }: StepRevealProps) {
   const allShown = total > 0 && shown >= total;
 
   return (
-    <section className="my-[18px] rounded-xl border border-accent-border bg-accent-faint" aria-label={title ?? "Step-by-step example"}>
+    <section data-widget className="my-[18px] rounded-xl border border-accent-border bg-accent-faint" aria-label={title ?? "Step-by-step example"}>
       <p className="!m-0 flex items-center gap-2 px-[18px] pt-4 text-[13px] font-semibold !text-accent">
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[15px] fill-none stroke-current stroke-2">
           <path d="M5 3l14 9-14 9V3z" />

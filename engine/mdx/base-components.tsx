@@ -4,6 +4,7 @@ import GithubSlugger from "github-slugger";
 import katex from "katex";
 import { Children, isValidElement } from "react";
 import { CodeBlock } from "@/engine/components/code-block";
+import { ZoomImage } from "@/engine/components/zoom-image";
 
 function tex(src: string, displayMode: boolean) {
   return katex.renderToString(src, { displayMode, throwOnError: false, strict: "ignore", output: "htmlAndMathml" });
@@ -113,5 +114,6 @@ export const baseComponents = {
   Card,
   Note,
   pre: CodeBlock,
+  img: ZoomImage,
   table: Table,
 };

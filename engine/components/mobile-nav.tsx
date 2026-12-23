@@ -1,6 +1,6 @@
 "use client";
 // LOCKED (engine zone). Phone/tablet chrome: top bar (menu + title + theme) and bottom tab bar.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AlignLeft, BookOpen, List, Menu, SquareCheck } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/engine/ui/sheet";
@@ -12,12 +12,9 @@ import { ThemeToggle } from "./theme";
 
 export function MobileTopBar() {
   const { title, chapters } = useNav();
-  const { path, slug } = useActiveRoute();
+  const { slug } = useActiveRoute();
   const chapter = chapters.find((c) => c.slug === slug);
   const [open, setOpen] = useState(false);
-
-  // Close the drawer after navigating.
-  useEffect(() => setOpen(false), [path]);
 
   return (
     <header
@@ -31,7 +28,18 @@ export function MobileTopBar() {
         >
           <Menu className="size-[18px]" aria-hidden="true" />
         </SheetTrigger>
-        <SheetContent>
+        <SheetContent
+          // Start on the current page's link, or on the close button. Radix returns focus to the menu button on close.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const panel = e.currentTarget as HTMLElement;
+            panel.querySelector<HTMLElement>("a[aria-current='page'], [data-sheet-close]")?.focus();
+          }}
+          // Any link closes the menu, including the one to the page already open.
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setOpen(false);
+          }}
+        >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SidebarContent />
         </SheetContent>

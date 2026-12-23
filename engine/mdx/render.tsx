@@ -7,6 +7,7 @@ import rehypeSlug from "rehype-slug";
 import { registry } from "@/components/interactive/registry";
 import { cn } from "@/engine/lib/utils";
 import { baseComponents } from "./base-components";
+import rehypeZoomableImages from "./rehype-zoomable-images";
 import remarkFenceToCodeProp from "./remark-fence-to-code-prop";
 
 // Engine components are spread last so a widget can never shadow a core element.
@@ -16,6 +17,7 @@ export async function Mdx({
   source,
   file,
   tight = false,
+  zoom = true,
   className,
 }: {
   source: string | undefined;
@@ -23,6 +25,8 @@ export async function Mdx({
   file: string;
   /** Strip outer paragraph margins (hints, steps, answers). */
   tight?: boolean;
+  /** Images open in the viewer. Turn off where the text sits inside a button (quiz choices). */
+  zoom?: boolean;
   className?: string;
 }) {
   if (!source || !source.trim()) return null;
@@ -35,7 +39,7 @@ export async function Mdx({
         blockDangerousJS: true,
         mdxOptions: {
           remarkPlugins: [remarkGfm, remarkMath, remarkFenceToCodeProp],
-          rehypePlugins: [rehypeSlug, [rehypeKatex, { throwOnError: false, strict: "ignore" }]],
+          rehypePlugins: [rehypeSlug, [rehypeZoomableImages, { zoom }], [rehypeKatex, { throwOnError: false, strict: "ignore" }]],
         },
       },
     });

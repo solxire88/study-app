@@ -1,39 +1,53 @@
 "use client";
 // LOCKED (engine zone). Deck management: which chapters are in, which cards are hidden, your own cards, backup.
-import { useRef, useState } from "react";
-import { Download, Plus, RotateCcw, Trash2, Undo2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Download, Pencil, Plus, RotateCcw, Trash2, Undo2, Upload } from "lucide-react";
 import { Button } from "@/engine/ui/button";
 import { cn } from "@/engine/lib/utils";
-import { builtinKey, nextMineId, type useDeckState } from "@/engine/lib/cards-store";
+import { builtinKey, nextMineId, parseBackup, type DeckBackup, type useDeckState } from "@/engine/lib/cards-store";
+import { toast } from "@/engine/lib/toast";
 import { useNav } from "@/engine/components/nav-context";
+import { CardForm } from "./card-form";
+import { ImportPanel } from "./import-panel";
 import { RichText } from "./rich-text";
 import type { DeckChapter } from "./cards-app";
 
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const field = cn("w-full rounded-[9px] border bg-background px-3 py-2.5 text-[15px] leading-[1.6] placeholder:text-muted-foreground", ring);
 const heading = "text-base font-semibold";
 
 export function CardDeck({ chapters, deck }: { chapters: DeckChapter[]; deck: ReturnType<typeof useDeckState> }) {
   const { storageKey } = useNav();
   const withCards = chapters.filter((c) => c.cards.length > 0);
-  const [front, setFront] = useState("");
-  const [back, setBack] = useState("");
-  const [chapter, setChapter] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [incoming, setIncoming] = useState<DeckBackup | null>(null);
   const [status, setStatus] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLButtonElement>(null);
+  const mineRef = useRef<HTMLUListElement>(null);
+  const mineHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusEdit = useRef<string | null>(null);
+
+  // After editing, focus goes back to the Edit button that opened the form.
+  useEffect(() => {
+    if (editing || !focusEdit.current) return;
+    mineRef.current?.querySelector<HTMLElement>(`[data-edit="${CSS.escape(focusEdit.current)}"]`)?.focus();
+    focusEdit.current = null;
+  }, [editing]);
+  const stopEditing = (id: string) => {
+    focusEdit.current = id;
+    setEditing(null);
+  };
 
   const toggleChapter = (slug: string) =>
     deck.setExcluded(deck.excluded.includes(slug) ? deck.excluded.filter((s) => s !== slug) : [...deck.excluded, slug]);
   const toggleCard = (key: string) =>
     deck.setRemoved(deck.removed.includes(key) ? deck.removed.filter((k) => k !== key) : [...deck.removed, key]);
 
-  const addCard = () => {
-    if (!front.trim() || !back.trim()) return;
-    deck.setMine([...deck.mine, { id: nextMineId(deck.mine), chapter, front: front.trim(), back: back.trim() }]);
-    setFront("");
-    setBack("");
-    setStatus("Card added.");
+  const deleteCard = (id: string) => {
+    const undo = deck.deleteMine(id);
+    mineHeadingRef.current?.focus({ preventScroll: true }); // the button that had focus is gone
+    toast("Card deleted.", { label: "Undo", onClick: undo });
   };
 
   const exportFile = () => {
@@ -50,12 +64,26 @@ export function CardDeck({ chapters, deck }: { chapters: DeckChapter[]; deck: Re
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const err = deck.restore(JSON.parse(await file.text()));
-      setStatus(err ?? "Backup restored.");
+      const backup = parseBackup(JSON.parse(await file.text()));
+      setIncoming(backup);
+      setStatus(backup ? "" : "This file is not a cards backup (version 1).");
     } catch {
+      setIncoming(null);
       setStatus("That file could not be read as JSON.");
     }
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const closeImport = () => {
+    setIncoming(null);
+    importRef.current?.focus();
+  };
+  const applyImport = (next: DeckBackup, message: string) => {
+    const before = deck.backup();
+    setEditing(null);
+    deck.restore(next);
+    closeImport();
+    toast(message, { label: "Undo", onClick: () => deck.restore(before) });
   };
 
   return (
@@ -138,62 +166,59 @@ export function CardDeck({ chapters, deck }: { chapters: DeckChapter[]; deck: Re
 
       <div className="space-y-8">
         <section aria-labelledby="deck-mine">
-          <h2 id="deck-mine" className={heading}>
+          <h2 id="deck-mine" ref={mineHeadingRef} tabIndex={-1} className={cn(heading, "outline-none")}>
             My cards
           </h2>
           <p className="mt-1 text-[13.5px] text-muted-foreground">
             Write your own. Math works with <code>$x^2$</code>. Cards are kept on this device, so use the backup below to keep them.
           </p>
-          <div className="mt-3 space-y-3 rounded-[13px] border px-4 py-4">
-            <div>
-              <label htmlFor="card-chapter" className="text-[13px] font-semibold">
-                Chapter
-              </label>
-              <select id="card-chapter" value={chapter} onChange={(e) => setChapter(e.target.value)} className={cn(field, "mt-1.5 min-h-11 cursor-pointer")}>
-                <option value="">No chapter</option>
-                {chapters.map((c) => (
-                  <option key={c.slug} value={c.slug}>
-                    {String(c.number).padStart(2, "0")} {c.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="card-front" className="text-[13px] font-semibold">
-                Front
-              </label>
-              <textarea id="card-front" rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={cn(field, "mt-1.5 resize-y")} />
-            </div>
-            <div>
-              <label htmlFor="card-back" className="text-[13px] font-semibold">
-                Back
-              </label>
-              <textarea id="card-back" rows={3} value={back} onChange={(e) => setBack(e.target.value)} className={cn(field, "mt-1.5 resize-y")} />
-            </div>
-            {front.trim() || back.trim() ? (
-              <div className="rounded-[9px] bg-subtle px-3.5 py-3 text-[14px]" aria-label="Preview">
-                <RichText text={front} />
-                {back.trim() ? <div className="mt-2 border-t pt-2 text-prose"><RichText text={back} /></div> : null}
-              </div>
-            ) : null}
-            <Button onClick={addCard} disabled={!front.trim() || !back.trim()}>
-              <Plus aria-hidden="true" />
-              Add card
-            </Button>
-          </div>
+          <CardForm
+            idPrefix="card"
+            chapters={chapters}
+            submitLabel="Add card"
+            submitIcon={<Plus aria-hidden="true" />}
+            onSubmit={(values) => {
+              deck.setMine([...deck.mine, { id: nextMineId(deck.mine), ...values }]);
+              return "Card added.";
+            }}
+          />
 
           {deck.mine.length > 0 ? (
-            <ul className="mt-3 rounded-[11px] border">
+            <ul ref={mineRef} className="mt-3 rounded-[11px] border">
               {deck.mine.map((m) => (
-                <li key={m.id} className="flex items-start gap-3 border-b px-3.5 py-2.5 last:border-b-0">
-                  <div className="min-w-0 flex-1 text-[14px] leading-[1.55]">
-                    <RichText text={m.front} />
-                    <p className="mt-0.5 text-xs text-muted-foreground">{chapters.find((c) => c.slug === m.chapter)?.title ?? "No chapter"}</p>
-                  </div>
-                  <Button variant="ghost" onClick={() => deck.setMine(deck.mine.filter((x) => x.id !== m.id))} className="-my-1 shrink-0" aria-label={`Delete card ${m.id}`}>
-                    <Trash2 aria-hidden="true" />
-                    Delete
-                  </Button>
+                <li key={m.id} className="border-b px-3.5 py-2.5 last:border-b-0">
+                  {editing === m.id ? (
+                    <CardForm
+                      idPrefix={`edit-${m.id}`}
+                      chapters={chapters}
+                      initial={m}
+                      submitLabel="Save"
+                      submitIcon={<Check aria-hidden="true" />}
+                      onSubmit={(values) => {
+                        deck.setMine(deck.mine.map((c) => (c.id === m.id ? { id: m.id, ...values } : c)));
+                        stopEditing(m.id);
+                        toast("Card saved.");
+                      }}
+                      onCancel={() => stopEditing(m.id)}
+                    />
+                  ) : (
+                    <div className="flex flex-wrap items-start gap-x-3">
+                      <div className="min-w-0 flex-1 basis-48 text-[14px] leading-[1.55]">
+                        <RichText text={m.front} />
+                        <p className="mt-0.5 text-xs text-muted-foreground">{chapters.find((c) => c.slug === m.chapter)?.title ?? "No chapter"}</p>
+                      </div>
+                      <div className="-my-1 -mr-2 ml-auto flex shrink-0">
+                        <Button variant="ghost" className="px-3" data-edit={m.id} onClick={() => setEditing(m.id)} aria-label={`Edit card ${m.id}`}>
+                          <Pencil aria-hidden="true" />
+                          Edit
+                        </Button>
+                        <Button variant="ghost" className="px-3" onClick={() => deleteCard(m.id)} aria-label={`Delete card ${m.id}`}>
+                          <Trash2 aria-hidden="true" />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -210,7 +235,7 @@ export function CardDeck({ chapters, deck }: { chapters: DeckChapter[]; deck: Re
               <Download aria-hidden="true" />
               Export
             </Button>
-            <Button variant="outline" onClick={() => fileRef.current?.click()}>
+            <Button ref={importRef} variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload aria-hidden="true" />
               Import
             </Button>
@@ -232,6 +257,7 @@ export function CardDeck({ chapters, deck }: { chapters: DeckChapter[]; deck: Re
               {confirmReset ? "Click again to reset" : "Reset progress"}
             </Button>
           </div>
+          {incoming ? <ImportPanel current={deck.backup()} file={incoming} onApply={applyImport} onCancel={closeImport} /> : null}
           <p role="status" className="mt-2 min-h-5 text-[13px] text-muted-foreground">
             {status}
           </p>

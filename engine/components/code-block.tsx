@@ -4,22 +4,31 @@
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/engine/lib/utils";
+import { toast } from "@/engine/lib/toast";
 
-/** Copies `text` to the clipboard and says "Copied" for a moment. */
-export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+/** Copies `text`. Returns false, and says so on screen, when the browser blocks the clipboard. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    toast("Could not copy: the browser blocked the clipboard. Select the text and copy it by hand.");
+    return false;
+  }
+}
+
+/** Copies `text` and says "Copied" for a moment. With `message`, a toast confirms it instead. */
+export function CopyButton({ text, label = "Copy", message, className }: { text: string; label?: string; message?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard blocked: nothing to do */
-    }
+    if (!(await copyText(text))) return;
+    if (message) toast(message);
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1600);
   };
 
   return (
@@ -33,7 +42,7 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
       )}
     >
       {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+      <span aria-live={message ? undefined : "polite"}>{copied && !message ? "Copied" : label}</span>
     </button>
   );
 }
