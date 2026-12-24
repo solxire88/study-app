@@ -176,6 +176,25 @@ npm run preview    # serves /out locally
 
 ## Make a study site for your own module
 
+### Fastest way: five steps with Claude Code
+
+```bash
+npm install
+npm run init            # title, language, accent; clears the sample module
+```
+
+1. Drop every course file (slides, TD sheets, solutions, lab notebooks, past exams, scans) into
+   `sources/inbox/`. Names and folders do not matter.
+2. In Claude Code, run `/fill-module`.
+3. It sorts the files by reading them, shows you a plan (`sources/PLAN.md`: chapters, titles, gaps) and
+   waits for your approval.
+4. It fills every chapter (lesson, quiz, cards, TD, TP, cheatsheet), then the exam page.
+5. A reviewer agent checks the answer keys, solutions and every page, and writes `sources/REVIEW.md`.
+
+`npm run status` shows at any time what is filled and what is still empty, so a stopped run resumes where it
+left off. Settings (language, widget policy, lab format) live in one file, `.claude/module.settings.json`.
+The rest of this section is the manual route, step by step.
+
 ### 1. Make a copy
 
 On GitHub, use "Use this template" (or clone the repo), then `npm install`. Use one copy per module.
@@ -256,6 +275,8 @@ then ask Claude Code to run an agent for one chapter at a time:
 | Cheatsheet | `study-app-cheatsheet-writer` | `lecture/`, `summaries/` |
 | Whole module, every chapter then the exam | `study-app-module-builder` | all of `sources/` |
 | Exam page from past exams | `study-app-exam-writer` | `sources/exams/` (module-wide) |
+| Sort the inbox, write the plan | `study-app-intake` | `sources/inbox/` |
+| Review the finished module | `study-app-reviewer` | all of `sources/` and `content/` |
 
 ```text
 Use the study-app-lesson-writer agent on the chapter "routing".
@@ -266,8 +287,10 @@ lists everything it must cover, writes the file, runs `typecheck`, `validate` an
 in a browser, and ends with a short report of what it covered, what it left out and what it could not read.
 There is also a `solve-td` skill that turns a TD into a LaTeX PDF.
 
-The helpers are generic. Each skill starts with a "Module settings" block (source folders, language, lab
-format); edit it in your module's copy to fit the course. `update-engine` never overwrites `.claude/`.
+The helpers are generic. Settings live in `.claude/module.settings.json` (made by `npm run init`); each skill
+also has a "Module settings" block with defaults. `update-engine` never overwrites `.claude/`: pull newer
+helpers with `npm run update-helpers` (your settings file is kept). Big modules can fill several chapters
+side by side with `parallel: true` in the settings file.
 
 ### 5. Check and build
 
@@ -427,6 +450,11 @@ npm run preview                               # serve /out locally
 npm run new-chapter <slug> "Title"            # scaffold a chapter and register it
 npm run reset-content "Module title" [lang]   # empty /content for a new module (asks to confirm)
 npm run update-engine [remote] [branch]       # pull engine updates from the template repo
+npm run update-helpers [remote] [branch]      # pull newer AI skills, agents and commands (--dry-run to preview)
+npm run init                                  # set up a new clone: title, language, accent, settings, inbox
+npm run status                                # what is filled and what is empty, per chapter (--json for agents)
+npm run inbox                                 # list the files in sources/inbox with a text sample
+npm run parallel -- prepare|collect|clean     # fill chapters side by side in private copies
 ```
 
 ## Project layout

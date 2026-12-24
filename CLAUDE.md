@@ -281,6 +281,13 @@ read the source, map what it covers, write the file, run the checks, look at the
 | `exam.mdx` | `study-app-exam` | `study-app-exam-writer` (one exam folder or all) | `sources/exams/` |
 | the whole module | `study-app-module` | `study-app-module-builder` (runs the rows above for every chapter, then the exam) | all of `sources/` |
 | LaTeX PDF of a TD | `solve-td` | none | `td/`, `lecture/` |
+| sort `sources/inbox/`, write `sources/PLAN.md` | `study-app-intake` | `study-app-intake` | `sources/inbox/` |
+| check the filled module, write `sources/REVIEW.md` | `study-app-review` | `study-app-reviewer` (report only) | `sources/`, `content/` |
+
+Module settings (language, widget policy, lab format, id pattern, parallel) live in `.claude/module.settings.json`,
+written by `npm run init`; it overrides the "Module settings" block of each skill. The slash command `/fill-module`
+runs the whole pipeline: intake, plan (you approve), module builder, reviewer. `npm run status` shows progress.
+`npm run update-helpers` pulls newer skills, agents and commands from the template (never your settings file).
 
 To fill everything in one go, run `study-app-module-builder` once (after `reset-content`, with the course files in
 `sources/`). It is resumable: filled files are skipped.
@@ -301,6 +308,11 @@ npm run preview        # serve /out locally
 npm run new-chapter <slug> "Title"
 npm run reset-content "Module title" [lang]   # new clone only: deletes all content; asks to type "reset"
 npm run update-engine [remote] [branch]       # pull template-owned files from the template repo
+npm run update-helpers [remote] [branch]      # pull newer AI skills, agents, commands (.claude/) from the template
+npm run init                                  # new clone: title, language, accent, .claude/module.settings.json, sources/inbox
+npm run status [-- --json]                    # what is filled per chapter
+npm run inbox                                 # list sources/inbox files with a text sample
+npm run parallel -- prepare|collect|clean     # side-by-side chapter filling in .parallel/ (see study-app-module)
 ```
 
 Never run `reset-content` on a module that already has content unless the user asked for it.

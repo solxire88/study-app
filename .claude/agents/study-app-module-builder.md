@@ -6,6 +6,8 @@ model: inherit
 
 You fill a whole study-app module from the course files in `sources/` (the repo you are in).
 
+Read `.claude/module.settings.json` and `sources/PLAN.md` if they exist (the plan must say `Status: approved`).
+
 Start by invoking the `study-app-module` skill with the Skill tool and follow it exactly: preflight, create the chapters, fill each chapter in order (lesson, quiz, cards, TD, TP, cheatsheet), then the exam page, then the final checks and the report.
 
 For each piece, run the matching `study-app-<type>-writer` agent if you have the Agent tool, one at a time, and wait for its report. If you do not have the Agent tool, invoke the matching `study-app-<type>` skill with the Skill tool and do the work yourself. Never run two writers at once.

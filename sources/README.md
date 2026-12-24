@@ -1,6 +1,11 @@
 # Course sources
 
-Put the original course files here, one folder per chapter, named like the chapter slug in
+**Quickest:** drop everything into `sources/inbox/` and run `/fill-module` in Claude Code. The `study-app-intake`
+agent reads each file, moves it into the layout below, and writes `MANIFEST.md` (where every file went) and
+`PLAN.md` (chapters, titles, gaps) for you to approve. `npm run inbox` lists the files with a text sample.
+The reviewer later writes `REVIEW.md` here.
+
+Or put the original course files here by hand, one folder per chapter, named like the chapter slug in
 `content/module.config.ts`. The AI helpers in `.claude/` read from these folders and write into `content/`.
 
 ```text

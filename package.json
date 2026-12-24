@@ -13,7 +13,12 @@
     "typecheck": "tsc --noEmit",
     "new-chapter": "node scripts/new-chapter.mjs",
     "reset-content": "node scripts/reset-content.mjs",
-    "update-engine": "node scripts/update-engine.mjs"
+    "update-engine": "node scripts/update-engine.mjs",
+    "update-helpers": "node scripts/update-helpers.mjs",
+    "init": "node scripts/init.mjs",
+    "status": "node scripts/status.mjs",
+    "inbox": "node scripts/inbox.mjs",
+    "parallel": "node scripts/parallel.mjs"
   },
   "dependencies": {
     "@codesandbox/sandpack-react": "^2.20.0",

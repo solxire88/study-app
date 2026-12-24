@@ -7,6 +7,8 @@ description: Use when filling the TD (tutorial / exercise sheet, "travaux dirig√
 
 ## Module settings (edit these when you clone the template for a module)
 
+**Settings file wins.** If `.claude/module.settings.json` exists (made by `npm run init`), read it first: `lang`, `widgets` (widget policy), `labFormat`, `examIdPattern`, `readingLevel`, `pieces`, `slugStyle` and `notes` there override the matching rows below. Missing keys keep the table values.
+
 Defaults work for any module. In a clone, change only the right-hand column to fit the course;
 the method below stays the same. Rules about the repo's locked zones live in `CLAUDE.md`.
 
