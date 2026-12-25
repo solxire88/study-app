@@ -1,4 +1,5 @@
-// LOCKED (engine zone). Page footer: module name on the left, Sílabo mark and docs link on the right.
+// LOCKED (engine zone). Page footer: module name on the left, one link to the Sílabo docs on the right.
+import { ArrowUpRight } from "lucide-react";
 import { getModule } from "@/engine/content/loader";
 
 const DOCS_URL = "https://silabo.vercel.app";
@@ -15,25 +16,29 @@ function Mark({ className }: { className?: string }) {
 export function SiteFooter() {
   const { title } = getModule();
   return (
-    <footer className="border-t px-5 py-5 text-[13px] text-muted-foreground sm:px-8" data-print-hide>
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="font-medium text-foreground/80">{title}</p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5">
-            <Mark className="size-4 text-foreground" />
-            <span>
-              Made with <span className="font-semibold text-foreground">Sílabo</span>
-            </span>
+    <footer className="mt-10 border-t bg-subtle" data-print-hide>
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-11">
+        <div className="min-w-0">
+          <p className="truncate text-[14px] font-semibold tracking-tight text-foreground">{title}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Study notes, quizzes and exercises in one place.</p>
+        </div>
+        <a
+          href={DOCS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group inline-flex min-h-11 w-fit items-center gap-2.5 rounded-lg border bg-background px-3.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+        >
+          <Mark className="size-[18px] shrink-0 text-foreground" />
+          <span>
+            Built with <span className="font-semibold text-foreground">Sílabo</span>
           </span>
-          <a
-            href={DOCS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground sm:min-h-0"
-          >
+          <span className="h-4 w-px bg-border" aria-hidden="true" />
+          <span className="inline-flex items-center gap-0.5 font-medium text-foreground">
             Docs
-          </a>
-        </p>
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-px group-hover:-translate-y-px" aria-hidden="true" />
+          </span>
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
       </div>
     </footer>
   );
