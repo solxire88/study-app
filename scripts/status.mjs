@@ -29,7 +29,7 @@ const chapters = [...config.matchAll(/\{\s*slug:\s*"([^"]+)"\s*,\s*title:\s*"([^
   title: m[2],
   examEligible: /examEligible:\s*true/.test(m[3]),
 }));
-const isSample = chapters.some((c) => c.slug === "nn-basics" || c.slug === "training-backprop");
+const isSample = chapters.some((c) => ["linear-algebra", "algorithms", "software-design"].includes(c.slug));
 
 function exercises(src) {
   if (src == null) return { state: "missing", n: 0 };

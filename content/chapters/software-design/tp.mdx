@@ -1,0 +1,210 @@
+---
+exercises:
+  - id: cart-if-else
+    title: Start from the if/else cart
+    statement: |
+      Run the cart below. It prices a shopping cart with three rules: `regular` (no discount), `student` (15 % off, so the total is multiplied by 0.85) and `friday` (30 % off, so multiplied by 0.7, but only when the subtotal is at least 50).
+
+      The cart has three items: a 12 item, a 48 item and a 6 item, each with quantity 1. Run it and write down the three totals.
+    hints:
+      - The subtotal is the sum of price times quantity. Which method computes it?
+      - "Look at the `friday` line. Is the discount always applied?"
+      - The last digits of one number look odd. Think about how computers store decimal numbers.
+    solutionSteps:
+      - |
+        **Goal.** Read the existing code before changing it. Every later task starts from this if/else cart, so we need to know exactly what it prints.
+      - |
+        **Code.** Run it in the playground.
+
+        <CodePlayground title="Task 1: the if/else cart">
+        ```js
+        class Cart {
+          constructor(items) { this.items = items; }
+          subtotal() { return this.items.reduce((s, i) => s + i.price * i.qty, 0); }
+          total(kind) {
+            const s = this.subtotal();
+            if (kind === "student") return s * 0.85;
+            if (kind === "friday") return s >= 50 ? s * 0.7 : s;
+            return s;
+          }
+        }
+        const cart = new Cart([{ price: 12, qty: 1 }, { price: 48, qty: 1 }, { price: 6, qty: 1 }]);
+        console.log(cart.total("regular"), cart.total("student"), cart.total("friday"));
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `class Cart` groups the items and the pricing rules in one object.
+        - `constructor(items)` stores the list of items in `this.items`.
+        - `subtotal()` calls `reduce`, which adds up `price * qty` for every item. It starts at `0` (the second argument of `reduce`) and returns one number.
+        - `total(kind)` takes the name of the rule as a string. It computes the subtotal once with `const s = this.subtotal()`.
+        - The first `if` returns the subtotal times 0.85 for `"student"`.
+        - The second `if` returns the subtotal times 0.7 for `"friday"`, but only when `s >= 50`. Otherwise it returns `s` unchanged. The `? :` is a short if/else.
+        - The last `return s` is the regular price, used when no rule matches.
+        - `new Cart([...])` builds the cart. The `console.log` line calls `total` three times and prints the three results on one line.
+      - |
+        **Output.**
+        ```
+        66 56.1 46.199999999999996
+        ```
+        The subtotal is 12 + 48 + 6 = 66, so `regular` gives 66. The student price is 66 × 0.85 = 56.1. The Friday price is 66 × 0.7, which is printed as 46.199999999999996.
+      - |
+        **Reading the output.** The discounts are right, but the last number has a long tail of digits. JavaScript stores decimal numbers in binary floating point, and 0.7 has no exact binary form, so the product is a tiny bit off. The true value is 46.2. For money, print with `toFixed(2)`, as Task 2 does. The bug is not in the arithmetic logic.
+      - |
+        **Recall.** All three rules live inside one method. Each new rule means one more `if` in `total`, so the class must change every time the business changes. The Strategy pattern fixes this, see lesson section 3 "Strategy pattern".
+    finalAnswer: The if/else cart prints 66 for regular, 56.1 for student and 46.199999999999996 for Friday, which is 46.20 rounded to cents.
+
+  - id: strategy-classes
+    title: Write the strategies
+    statement: |
+      Move each rule of Task 1 into its own class with one method, `apply(s)`, that takes the subtotal `s` and returns the price. Then write a `StrategyCart` that receives a strategy object and uses it in `total()`. Run the three strategies on the same three items and print each name with its total, to two decimals.
+    hints:
+      - Each strategy class needs the same method name, `apply`.
+      - The cart keeps the strategy in `this.strategy` and calls `this.strategy.apply(...)`.
+      - "`toFixed(2)` turns a number into a string with two decimals."
+    solutionSteps:
+      - |
+        **Goal.** Turn the `if` branches into objects that share one method. The cart then no longer needs to know which rule it uses.
+      - |
+        **Code.** Run it in the playground.
+
+        <CodePlayground title="Task 2: strategies with one apply method">
+        ```js
+        class RegularPrice { apply(s) { return s; } }
+        class StudentPrice { apply(s) { return s * 0.85; } }
+        class BlackFridayPrice { apply(s) { return s >= 50 ? s * 0.7 : s; } }
+        class StrategyCart {
+          constructor(items, strategy) { this.items = items; this.strategy = strategy; }
+          subtotal() { return this.items.reduce((s, i) => s + i.price * i.qty, 0); }
+          total() { return this.strategy.apply(this.subtotal()); }
+        }
+        const items = [{ price: 12, qty: 1 }, { price: 48, qty: 1 }, { price: 6, qty: 1 }];
+        for (const s of [new RegularPrice(), new StudentPrice(), new BlackFridayPrice()]) {
+          console.log(s.constructor.name, new StrategyCart(items, s).total().toFixed(2));
+        }
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `RegularPrice`, `StudentPrice` and `BlackFridayPrice` are three small classes. Each has one method, `apply(s)`, with the rule of one `if` branch from Task 1.
+        - `StrategyCart` is the context. Its constructor takes `items` and a `strategy` object and saves both.
+        - `subtotal()` is the same as in Task 1.
+        - `total()` does not choose a rule. It calls `this.strategy.apply(...)` with the subtotal and returns the result.
+        - `const items = [...]` is the same list of items as Task 1.
+        - The `for...of` loop goes over the three strategy objects. For each one it creates a `StrategyCart`, calls `total()` and rounds with `toFixed(2)`.
+        - `s.constructor.name` returns the class name as text, so the output shows which rule ran. Here `s` is the strategy object, not the subtotal.
+      - |
+        **Output.**
+        ```
+        RegularPrice 66.00
+        StudentPrice 56.10
+        BlackFridayPrice 46.20
+        ```
+        `toFixed(2)` rounds 46.199999999999996 to 46.20, so the Friday line now shows cents, as a shop receipt would.
+      - |
+        **Reading the output.** The three totals match Task 1. The only change is the shape of the code: each rule is a separate object, and the cart works with any of them.
+      - |
+        **Recall.** This is the Strategy pattern: a family of interchangeable algorithms behind one method, chosen at run time. Lesson section 3 explains when to use it. Strategy is also an example of the Open/Closed principle in SOLID (lesson section 2): the cart is closed for change, and new rules are added as new classes.
+    finalAnswer: RegularPrice 66.00, StudentPrice 56.10 and BlackFridayPrice 46.20. The same three totals as Task 1, now from three strategy objects.
+
+  - id: add-loyalty-rule
+    title: Add a rule without editing the cart
+    statement: |
+      Add a new rule, `LoyaltyPrice`, that takes 10 % off (multiplies by 0.9). Use it with the same `StrategyCart` and the same three items, and print the total to two decimals.
+
+      Then answer: which existing class did you have to edit to add this rule?
+    hints:
+      - A new rule is a new class with an `apply` method. What else has to change?
+      - The loyalty subtotal is 66 × 0.9.
+      - Does `StrategyCart` need to know the new class exists?
+    solutionSteps:
+      - |
+        **Goal.** Check that a new business rule can be added without changing the code that already works. This is the test of a good design.
+      - |
+        **Code.** The playground repeats the classes it needs, because each one runs on its own.
+
+        <CodePlayground title="Task 3: add LoyaltyPrice">
+        ```js
+        class LoyaltyPrice { apply(s) { return s * 0.9; } }
+        class StrategyCart {
+          constructor(items, strategy) { this.items = items; this.strategy = strategy; }
+          subtotal() { return this.items.reduce((s, i) => s + i.price * i.qty, 0); }
+          total() { return this.strategy.apply(this.subtotal()); }
+        }
+        const items = [{ price: 12, qty: 1 }, { price: 48, qty: 1 }, { price: 6, qty: 1 }];
+        console.log(new StrategyCart(items, new LoyaltyPrice()).total().toFixed(2));
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `class LoyaltyPrice` is the only new code. Its `apply(s)` returns `s * 0.9`.
+        - `StrategyCart` is the same class as in Task 2, copied unchanged.
+        - `new StrategyCart(items, new LoyaltyPrice())` passes the new strategy in. The cart does not need a new branch or a new name.
+        - `.total()` calls `apply` on the loyalty object, and `.toFixed(2)` rounds the result.
+      - |
+        **Output.**
+        ```
+        59.40
+        ```
+        66 × 0.9 = 59.4, printed with two decimals as 59.40.
+      - |
+        **Reading the output.** The answer is 59.40, as the lab expects. The question has a clear answer: **no existing class was edited.** `StrategyCart`, `RegularPrice`, `StudentPrice` and `BlackFridayPrice` are untouched. The new rule is one new class, and it plugs in through the same `apply` method.
+      - |
+        **Recall.** This is the Open/Closed principle (lesson section 2): open for extension, closed for modification. Compare with Task 1, where a new rule meant a new `if` inside `total`, which edits a working method.
+    finalAnswer: 59.40. No existing class was edited. The new rule is one class with an `apply` method, passed to `StrategyCart`.
+
+  - id: observer-station
+    title: A tiny Observer
+    statement: |
+      Build a `Station` that keeps a list of observers and tells each one when its temperature changes. Attach observer `a` and observer `b`, set the temperature to 21, detach `a`, set the temperature to 25, and print the log. Each observer writes a line to `log` when it is told a new temperature.
+    hints:
+      - Keep the observers in an array. `attach` adds to it and `detach` removes from it.
+      - "`setTemp` should update `this.temp` and then call `update` on every observer in the list."
+      - After `detach(a)`, is `a` still in the list?
+    solutionSteps:
+      - |
+        **Goal.** Use the Observer pattern: one object (the subject) notifies many others (the observers) without knowing what they do with the news.
+      - |
+        **Code.** Run it in the playground.
+
+        <CodePlayground title="Task 4: a tiny Observer">
+        ```js
+        class Station {
+          constructor() { this.observers = []; this.temp = 0; }
+          attach(o) { this.observers.push(o); }
+          detach(o) { this.observers = this.observers.filter((x) => x !== o); }
+          setTemp(t) { this.temp = t; this.observers.forEach((o) => o.update(t)); }
+        }
+        const log = [];
+        const a = { update: (t) => log.push("A saw " + t) };
+        const b = { update: (t) => log.push("B saw " + t) };
+        const st = new Station();
+        st.attach(a); st.attach(b);
+        st.setTemp(21);
+        st.detach(a);
+        st.setTemp(25);
+        console.log(log);
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `constructor()` creates an empty `observers` array and a starting `temp` of 0.
+        - `attach(o)` pushes an observer into the array.
+        - `detach(o)` builds a new array with `filter`, keeping every observer that is not `o` (the test `x !== o`). It replaces `this.observers` with that array.
+        - `setTemp(t)` saves the new temperature, then calls `forEach` on the list, so `update(t)` runs once per observer.
+        - `a` and `b` are plain objects. Each has an `update` function that pushes a text line into `log`. The arrow functions are short functions with one expression.
+        - The sequence: attach both, set 21 (both observers run), detach `a`, set 25 (only `b` runs). The last line prints the array.
+      - |
+        **Output.**
+        ```
+        [ 'A saw 21', 'B saw 21', 'B saw 25' ]
+        ```
+        Node shows the array with spaces inside the brackets and single quotes around each string.
+      - |
+        **Reading the output.** The first line shows that both observers were told about 21. After `detach(a)`, only `B` was told about 25, so the `A` line is missing. The subject works the same way whatever the observers do.
+      - |
+        **Recall.** This is the Observer pattern: attach, detach, notify. Lesson section 4 describes it, with the same three methods. The subject only knows the `update` method, not the classes of its observers, which keeps the parts loosely coupled.
+    finalAnswer: "[ 'A saw 21', 'B saw 21', 'B saw 25' ]. A received the first update only, because it was detached before 25."
+---
+
+This practical work follows the refactoring path of the chapter: start from an if/else cart, move the rules into Strategy classes, add a rule without editing old code, then notify observers with a small Observer. Each task has a CodePlayground that runs in the browser, so you can change the numbers and rerun.

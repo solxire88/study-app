@@ -30,7 +30,7 @@ const flag = (name) => {
 const yes = args.includes("--yes");
 
 const config = fs.readFileSync(configFile, "utf8");
-const hasSample = /slug:\s*["'](nn-basics|training-backprop)["']/.test(config) || fs.existsSync(path.join(root, "components", "interactive", "samples"));
+const hasSample = /slug:\s*["'](linear-algebra|algorithms|software-design)["']/.test(config) || fs.existsSync(path.join(root, "components", "interactive", "samples"));
 const hasOwnChapters = !hasSample && /slug:\s*["']/.test(config);
 
 let existing = {};
@@ -61,7 +61,7 @@ const widgets = flag("widgets") ?? (await ask(`Widgets in exercise solutions (${
 if (!WIDGET_POLICIES.includes(widgets)) fail(`widgets must be one of: ${WIDGET_POLICIES.join(", ")}.`);
 
 if (hasSample) {
-  console.log("\nThe sample module (Deep Learning) is still here. It will be deleted: chapters, exam, sample widgets.");
+  console.log("\nThe sample module (Sílabo tour) is still here. It will be deleted: chapters, exam, sample widgets.");
   const answer = rl ? (await rl.question('Type "reset" to continue: ')).trim() : yes ? "reset" : "";
   if (answer !== "reset") fail("Cancelled. Nothing was changed.");
   const run = spawnSync("node", [path.join(root, "scripts", "reset-content.mjs"), title.trim(), lang], { input: "reset\n", stdio: ["pipe", "inherit", "inherit"], encoding: "utf8" });

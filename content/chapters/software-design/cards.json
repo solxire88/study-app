@@ -1,0 +1,100 @@
+{
+  "cards": [
+    {
+      "id": "sd-solid-single-responsibility",
+      "front": "SOLID: what does the single responsibility principle say?",
+      "back": "A class has one reason to change. A `Report` doing calculation, PDF, database and email should be split.",
+      "tags": [
+        "solid"
+      ]
+    },
+    {
+      "id": "sd-solid-open-closed",
+      "front": "SOLID: what does the open/closed principle say?",
+      "back": "Open for extension, closed for modification. Add a new shape without editing the area function.",
+      "tags": [
+        "solid"
+      ]
+    },
+    {
+      "id": "sd-solid-liskov-substitution",
+      "front": "SOLID: what does Liskov substitution require?",
+      "back": "Code written for a base type must keep working with any subtype. `Square extends Rectangle` breaks this when setting the width also changes the height.",
+      "tags": [
+        "solid"
+      ]
+    },
+    {
+      "id": "sd-solid-interface-segregation",
+      "front": "SOLID: what does interface segregation advise?",
+      "back": "Many small interfaces beat one big one. Split `Printer` into `Printer`, `Scanner` and `Fax`.",
+      "tags": [
+        "solid"
+      ]
+    },
+    {
+      "id": "sd-solid-dependency-inversion",
+      "front": "SOLID: what does dependency inversion say?",
+      "back": "Depend on abstractions, not concrete classes. `OrderService` depends on a `PaymentGateway` interface, so tests can pass a fake.",
+      "tags": [
+        "solid"
+      ]
+    },
+    {
+      "id": "sd-strategy-problem",
+      "front": "Strategy pattern: which problem does it solve?",
+      "back": "A class chooses between interchangeable algorithms with `if/else`. Give each rule its own class behind a shared interface such as `PricingStrategy`.",
+      "tags": [
+        "patterns"
+      ]
+    },
+    {
+      "id": "sd-strategy-student-price",
+      "front": "Strategy pattern: what does `StudentPrice` return for a subtotal of 100?",
+      "back": "85 (100 × 0.85).",
+      "tags": [
+        "patterns"
+      ]
+    },
+    {
+      "id": "sd-observer-subject-notifies",
+      "front": "Observer pattern: how does the subject notify its observers?",
+      "back": "The subject keeps a list of observers with `update()`, offers `attach` and `detach`, and calls `update` on each when its state changes.",
+      "tags": [
+        "patterns"
+      ]
+    },
+    {
+      "id": "sd-observer-pitfalls",
+      "front": "Observer pattern: what are two pitfalls?",
+      "back": "The order of notifications is not defined. An observer that is never detached leaks memory.",
+      "tags": [
+        "patterns"
+      ]
+    },
+    {
+      "id": "sd-uml-composition",
+      "front": "UML class diagram: what does a filled diamond (composition) mean?",
+      "back": "The part dies with the whole. Example: a `Library` and its `Book` records.",
+      "tags": [
+        "uml"
+      ]
+    },
+    {
+      "id": "sd-uml-realisation",
+      "front": "UML class diagram: how is realisation (implements) drawn?",
+      "back": "A dashed line with a hollow triangle.",
+      "tags": [
+        "uml"
+      ]
+    },
+    {
+      "id": "sd-refactoring-behaviour",
+      "front": "Refactoring: does it change behaviour?",
+      "back": "No. It changes the structure in small steps, with the tests green after each step.",
+      "tags": [
+        "refactoring"
+      ]
+    }
+  ]
+}

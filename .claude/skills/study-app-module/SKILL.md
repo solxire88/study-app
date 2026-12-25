@@ -36,8 +36,8 @@ Skill tool and do the step yourself. The result is the same.
 ## Step 0. Preflight (stop and report on any failure)
 
 1. Read `CLAUDE.md`, `content/module.config.ts` and `.claude/module.settings.json` (if present). Note the module title, `lang`, and listed chapters. If `sources/PLAN.md` exists with `Status: draft`, stop: the user has not approved it. If `sources/inbox/` still holds files, stop and say to run `study-app-intake` first.
-2. **Sample content check.** If the config still lists the template's sample chapters (`nn-basics`,
-   `training-backprop`) or `components/interactive/samples/` exists, stop and tell the user to run
+2. **Sample content check.** If the config still lists the template's sample chapters (`linear-algebra`, `algorithms`,
+   `software-design`) or `components/interactive/samples/` exists, stop and tell the user to run
    `npm run reset-content "<Module title>" [lang]` first. Never run `reset-content` yourself unless the
    user's message said to.
 3. Inventory `sources/`: one line per chapter folder and per exam folder, listing which sub-folders hold

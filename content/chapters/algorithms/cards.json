@@ -1,0 +1,106 @@
+{
+  "cards": [
+    {
+      "id": "alg-big-o-definition",
+      "front": "Big-O notation: what does $f(n)=O(g(n))$ mean?",
+      "back": "There is a constant $c$ with $f(n)\\le c\\,g(n)$ for all large $n$. So $g(n)$ is an upper bound on the growth of $f(n)$.",
+      "tags": [
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-drop-constants",
+      "front": "Algorithm complexity: the Big-O class of $3n^2+10n+7$?",
+      "back": "$O(n^2)$. Constants and lower-order terms are dropped; only the growth rate is kept.",
+      "tags": [
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-nested-loop-sum",
+      "front": "Nested loop where the inner loop runs $i+1$ times in round $i$: total steps?",
+      "back": "$1+2+\\dots+n=\\frac{n(n+1)}{2}$, so the cost is $O(n^2)$.",
+      "tags": [
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-binary-search-precondition",
+      "front": "Binary search: what must the input array satisfy?",
+      "back": "It must be sorted. On an unsorted array the discard step is wrong.",
+      "tags": [
+        "search"
+      ]
+    },
+    {
+      "id": "alg-binary-search-probes",
+      "front": "Binary search on $n$ items: maximum number of probes?",
+      "back": "$\\lfloor \\log_2 n\\rfloor + 1$. For $n=1000$ that is 10 probes, instead of 1000 for linear search.",
+      "tags": [
+        "search",
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-sort-then-search",
+      "front": "Sorting an array once, then searching it many times: cost of each search?",
+      "back": "The sort costs $O(n\\log n)$ once. Each binary search then costs $O(\\log n)$ instead of $O(n)$.",
+      "tags": [
+        "search",
+        "sorting"
+      ]
+    },
+    {
+      "id": "alg-insertion-sort-swaps",
+      "front": "Insertion sort: the number of swaps equals what?",
+      "back": "The number of inversions, that is, pairs of items that are out of order.",
+      "tags": [
+        "sorting"
+      ]
+    },
+    {
+      "id": "alg-insertion-sort-cost",
+      "front": "Insertion sort: worst-case and best-case cost?",
+      "back": "Worst case $O(n^2)$. Best case $O(n)$, on an already sorted input.",
+      "tags": [
+        "sorting",
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-merge-sort-recurrence",
+      "front": "Merge sort: recurrence for the cost $T(n)$, and its value at $n=8$?",
+      "back": "$T(n)=2T(n/2)+n$ with $T(1)=0$. It solves to $n\\log_2 n$ for $n$ a power of 2. So $T(8)=24$.",
+      "tags": [
+        "sorting",
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-merge-sort-properties",
+      "front": "Merge sort: extra memory needed, and is it stable?",
+      "back": "It needs $O(n)$ extra memory for the merge step. It is stable: equal items keep their original order.",
+      "tags": [
+        "sorting"
+      ]
+    },
+    {
+      "id": "alg-comparison-sort-lower-bound",
+      "front": "Worst-case lower bound for any comparison-based sort?",
+      "back": "$\\Omega(n\\log n)$ comparisons. Merge sort reaches this bound.",
+      "tags": [
+        "sorting",
+        "complexity"
+      ]
+    },
+    {
+      "id": "alg-n-squared-vs-nlogn",
+      "front": "For $n=10^6$, how many times more steps does $n^2$ take than $n\\log_2 n$?",
+      "back": "About 50 000 times. $n\\log_2 n \\approx 2\\times10^7$ and $n^2 = 10^{12}$.",
+      "tags": [
+        "complexity",
+        "sorting"
+      ]
+    }
+  ]
+}

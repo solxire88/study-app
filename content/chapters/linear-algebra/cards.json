@@ -1,0 +1,109 @@
+{
+  "cards": [
+    {
+      "id": "la-dot-perpendicular",
+      "front": "Linear algebra, 2D vectors: when is the dot product $u \\cdot v$ equal to $0$?",
+      "back": "When $u$ and $v$ are perpendicular (the angle between them is $90^\\circ$).",
+      "tags": [
+        "vector",
+        "dot-product"
+      ]
+    },
+    {
+      "id": "la-norm",
+      "front": "Linear algebra, 2D vectors: formula for the norm (length) of $v = (x, y)$?",
+      "back": "$\\|v\\| = \\sqrt{x^2 + y^2}$",
+      "tags": [
+        "vector",
+        "norm"
+      ]
+    },
+    {
+      "id": "la-matrix-columns",
+      "front": "Linear algebra, matrices as maps: where do the columns of a $2\\times2$ matrix $A$ come from?",
+      "back": "They are the images of the basis vectors: $Ae_1 = (a, c)$ and $Ae_2 = (b, d)$ for $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$.",
+      "tags": [
+        "matrix",
+        "map"
+      ]
+    },
+    {
+      "id": "la-composition-order",
+      "front": "Linear algebra, matrix product: in $(AB)v$, which map is applied first?",
+      "back": "$B$ first, then $A$: $(AB)v = A(Bv)$.",
+      "tags": [
+        "matrix",
+        "composition"
+      ]
+    },
+    {
+      "id": "la-product-swap",
+      "front": "Linear algebra, matrix product: what is $AB$ for $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$ and $B = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$?",
+      "back": "$AB = \\begin{pmatrix} 2 & 1 \\\\ 4 & 3 \\end{pmatrix}$: the columns of $A$ are swapped. (Here $BA$ swaps the rows instead.)",
+      "tags": [
+        "matrix",
+        "product"
+      ]
+    },
+    {
+      "id": "la-det-2x2",
+      "front": "Linear algebra, determinant: formula for $\\det A$ of $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$?",
+      "back": "$\\det A = ad - bc$",
+      "tags": [
+        "determinant"
+      ]
+    },
+    {
+      "id": "la-det-meaning",
+      "front": "Linear algebra, determinant: what does $|\\det A|$ measure, and what does a negative sign mean?",
+      "back": "$|\\det A|$ is the area scale: the unit square becomes a parallelogram of that area. A negative sign means the map flips orientation (like a mirror).",
+      "tags": [
+        "determinant",
+        "geometry"
+      ]
+    },
+    {
+      "id": "la-no-inverse",
+      "front": "Linear algebra, inverse: when does a $2\\times2$ matrix $A$ have no inverse?",
+      "back": "When $\\det A = 0$. The plane is squashed onto a line or a point, so information is lost.",
+      "tags": [
+        "inverse",
+        "determinant"
+      ]
+    },
+    {
+      "id": "la-inverse-2x2",
+      "front": "Linear algebra, inverse: formula for $A^{-1}$ of a $2\\times2$ matrix $A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$?",
+      "back": "$A^{-1} = \\frac{1}{ad - bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$, valid when $ad - bc \\neq 0$.",
+      "tags": [
+        "inverse"
+      ]
+    },
+    {
+      "id": "la-eigen-def",
+      "front": "Linear algebra, eigenvectors: what must hold for a nonzero $v$ to be an eigenvector of $A$ with eigenvalue $\\lambda$?",
+      "back": "$Av = \\lambda v$: the map only stretches $v$ by $\\lambda$ and does not turn it.",
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "la-eigen-char",
+      "front": "Linear algebra, eigenvalues of a $2\\times2$ matrix: which equation gives $\\lambda$, and in what form?",
+      "back": "$\\det(A - \\lambda I) = 0$, which is $\\lambda^2 - \\operatorname{tr}(A)\\,\\lambda + \\det A = 0$.",
+      "tags": [
+        "eigen",
+        "determinant"
+      ]
+    },
+    {
+      "id": "la-diagonalisation",
+      "front": "Linear algebra, diagonalisation: write $A$ with $P$ and $D$ (when $A$ has two independent eigenvectors), and give $A^n$.",
+      "back": "$A = PDP^{-1}$, where the eigenvectors are the columns of $P$ and $D = \\operatorname{diag}(\\lambda_1, \\lambda_2)$. Then $A^n = PD^nP^{-1}$ with $D^n = \\operatorname{diag}(\\lambda_1^n, \\lambda_2^n)$.",
+      "tags": [
+        "eigen",
+        "diagonalisation"
+      ]
+    }
+  ]
+}

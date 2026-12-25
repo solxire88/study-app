@@ -1,0 +1,173 @@
+---
+objectives:
+  - Count basic steps as a function of the input size $n$.
+  - Read Big-O classes and know which one grows faster.
+  - Explain how linear and binary search work and what each costs.
+  - Compare bubble, insertion, selection and merge sort.
+  - Choose a sort for a given input.
+tldr: We measure an algorithm by how its number of steps grows with $n$, not by seconds. Binary search and merge sort beat the simple quadratic methods on large inputs.
+readingMinutes: 5
+---
+
+## 1. Why count operations
+
+- Running time in seconds depends on the machine.
+- So we count basic steps as a function of the input size $n$.
+- We keep the growth rate and drop constants. $3n^2+10n+7$ is $O(n^2)$.
+- **Big-O** is an upper bound on growth: $f(n)=O(g(n))$ if $f(n)\le c\,g(n)$ for all large $n$, for some constant $c$.
+- Common classes, from slowest growth to fastest:
+
+| Class | Name | Example |
+| --- | --- | --- |
+| $O(1)$ | constant | read one array cell |
+| $O(\log n)$ | logarithmic | binary search |
+| $O(n)$ | linear | read every item once |
+| $O(n\log n)$ | linearithmic | merge sort |
+| $O(n^2)$ | quadratic | two nested loops |
+| $O(2^n)$ | exponential | try all subsets |
+
+- Three cases differ:
+  - **Worst case**: what we usually state.
+  - **Best case**: the easiest input.
+  - **Average case**: a typical input.
+- Example, insertion sort: worst $O(n^2)$, best $O(n)$ on sorted input.
+
+## 2. Counting loops
+
+- One loop over $n$ items runs $n$ steps: $O(n)$.
+- A nested loop where the inner loop runs $i+1$ times in round $i$ costs $1+2+\dots+n = \frac{n(n+1)}{2}$.
+  - So it is $O(n^2)$.
+
+<MathBlock tex="1+2+\dots+n = \frac{n(n+1)}{2} = O(n^2)" />
+
+- A loop that halves the remaining size each round runs about $\log_2 n$ times.
+
+## 3. Searching
+
+### Linear search
+
+- Look at the items one by one.
+- Works on any list.
+- Worst case: $n$ comparisons.
+
+### Binary search
+
+- Needs a **sorted** array.
+- Compare with the middle item and throw away half of the window.
+- The window is $[lo, hi]$ and the middle is $mid = \lfloor (lo+hi)/2 \rfloor$.
+- At most $\lfloor \log_2 n \rfloor + 1$ probes.
+  - For $n = 1000$: 10 probes instead of 1000.
+  - For $n = 10^6$: 20 probes.
+
+<BinarySearchTrace target={37} />
+
+Try a different target. Watch how the window shrinks after each probe.
+
+```js
+function binarySearch(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+```
+
+The same function with a probe counter. Change the numbers in the array and see how many probes it takes.
+
+<CodePlayground title="Binary search with a probe counter">
+```js
+function binarySearch(a, target) {
+  let lo = 0, hi = a.length - 1;
+  let probes = 0;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    probes++;
+    if (a[mid] === target) return { index: mid, probes };
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return { index: -1, probes };
+}
+
+const sorted = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91];
+const r1 = binarySearch(sorted, 23);
+console.log("23 found at index " + r1.index + " after " + r1.probes + " probes");
+const r2 = binarySearch(sorted, 40);
+console.log("40 not found (index " + r2.index + ") after " + r2.probes + " probes");
+```
+</CodePlayground>
+
+- Sorting first pays off when you search many times.
+  - One sort costs $O(n\log n)$.
+  - After that, each search costs $O(\log n)$ instead of $O(n)$.
+
+## 4. Quadratic sorts
+
+### Bubble sort
+
+- Swap neighbours that are out of order.
+- Each pass puts the largest remaining item at the end.
+- Stop early if a pass swaps nothing.
+- Cost: $O(n^2)$, but $O(n)$ if the array is already sorted.
+
+### Insertion sort
+
+- Keep a sorted prefix.
+- Insert the next item by swapping it left while it is smaller than its left neighbour.
+- The number of swaps equals the number of **inversions**: pairs that are out of order.
+- Cost: $O(n^2)$ worst, $O(n)$ best.
+- Very good on nearly sorted data.
+
+### Selection sort
+
+- Find the minimum of the rest and swap it into place.
+- Always about $n^2/2$ comparisons.
+- At most $n-1$ swaps.
+
+<SortRace left="insertion" right="bubble" input="reversed" />
+
+Pick "reversed" and then "nearly" as the input. Insertion sort does far fewer steps on nearly sorted data.
+
+## 5. Merge sort
+
+### Divide and conquer
+
+- Split the array into two halves.
+- Sort each half with the same method (recursion).
+- Merge the two sorted halves in linear time.
+
+### Cost
+
+- Recurrence: $T(n) = 2T(n/2) + n$, with $T(1)=0$.
+- Each of the $\log_2 n$ levels costs about $n$ steps.
+- So $T(n) = n\log_2 n$ for $n$ a power of 2. For example $T(8)=24$.
+- The real comparison count is at most $n\log_2 n - n + 1$.
+
+### Properties
+
+- Needs extra memory, $O(n)$, for the merge step.
+- It is **stable**: equal items keep their original order.
+- Any sort based on comparisons needs $\Omega(n\log n)$ comparisons in the worst case. Merge sort reaches this bound.
+
+<SortRace left="insertion" right="merge" input="reversed" />
+
+Try $n$ on "scrambled" input. Merge sort finishes first on large inputs.
+
+## 6. Which one to pick
+
+- Tiny or nearly sorted input: insertion sort.
+- General input: merge sort, or the sort in your language library.
+- For $n = 10^6$:
+  - $n\log_2 n \approx 2\times10^7$ steps.
+  - $n^2 = 10^{12}$ steps.
+  - The ratio is about 50 000.
+
+## Common mistakes
+
+- Forgetting that binary search needs sorted input.
+- Saying "$O(n^2)$ is always slower". For tiny $n$, constants matter.
+- Writing $\log$ without a base is fine in Big-O, because the bases differ by a constant.

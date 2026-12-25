@@ -1,0 +1,149 @@
+---
+objectives:
+  - Explain why good design makes code cheap to change.
+  - Describe the five SOLID principles with a simple example for each.
+  - Replace an if/else choice with the Strategy pattern.
+  - Use the Observer pattern so one object can notify many others.
+  - Read the basic parts of a UML class diagram.
+  - Refactor in small steps, keeping the tests green.
+tldr: Good design makes change cheap. Keep modules focused and loosely coupled, and use SOLID, Strategy and Observer when a real problem calls for them.
+readingMinutes: 6
+---
+
+## 1. Why design
+
+- Code is read and changed far more than it is written.
+- Good design makes change cheap.
+- Two measures:
+  - **Cohesion**: how well the parts of one module belong together. Aim for high.
+  - **Coupling**: how much modules depend on each other's details. Aim for low.
+- Warning sign: one small change breaks several unrelated places.
+
+## 2. SOLID
+
+SOLID is five guidelines for writing good classes. They are guidelines, not laws.
+
+| Letter | Principle | Simple meaning | Example |
+| --- | --- | --- | --- |
+| S | Single responsibility | A class has one reason to change. | A `Report` that calculates, formats a PDF, saves to the database and sends email has four reasons to change. Split it into `ReportCalculator`, `PdfFormatter`, `ReportRepository` and `Mailer`. |
+| O | Open/closed | Open for extension, closed for modification. | Adding a new shape should not edit the function that computes areas. Use a `Shape` interface with `area()` instead of a `switch` on a type tag. |
+| L | Liskov substitution | Code written for a base type must keep working with any subtype. | `Square extends Rectangle` breaks when setting the width also changes the height, because callers expect the sides to be independent. |
+| I | Interface segregation | Many small interfaces beat one big one. | A `Printer` interface with `print`, `scan` and `fax` forces a basic printer to implement `fax`. Split it into `Printer`, `Scanner` and `Fax`. |
+| D | Dependency inversion | Depend on abstractions, not on concrete classes. | `OrderService` depends on a `PaymentGateway` interface, and `StripeGateway` implements it. Tests can pass a fake gateway. |
+
+## 3. Strategy pattern
+
+- **Problem**: a class chooses between several interchangeable algorithms with `if/else`. Example: discount rules in a shopping cart.
+- **Solution**: define an interface `PricingStrategy { apply(subtotal): number }`, write one class per rule, and give the `Cart` a strategy to delegate to.
+
+```ts
+interface PricingStrategy { apply(subtotal: number): number }
+class StudentPrice implements PricingStrategy {
+  apply(s: number) { return s * 0.85; }
+}
+class Cart {
+  constructor(private price: PricingStrategy) {}
+  total() { return this.price.apply(this.subtotal()); }
+}
+```
+
+- **Result**:
+  - Adding a rule means adding a class. The `Cart` is not edited (open/closed).
+  - Each rule can be tested alone.
+- **Cost**: more types and files. Not worth it for two stable branches.
+
+**Try it:** switch between the if/else cart and the Strategy cart, then press the button to add a new loyalty rule. Watch which code has to change.
+
+<PatternSwitcher />
+
+## 4. Observer pattern
+
+- **Problem**: when one object changes, several others must react. The first object should not need to know who they are.
+- **Solution**: the **subject** keeps a list of **observers**. Each observer has an `update()` method.
+  - The subject offers `attach` and `detach`.
+  - When its state changes, the subject calls `update` on each observer.
+- **Example**: a `WeatherStation` (the subject) with a `PhoneAlert` and a `WebDashboard` (the observers).
+- **Benefits**: low coupling. Observers can be added at runtime.
+- **Watch out**:
+  - The order of notifications is not defined.
+  - An observer that is never detached leaks memory.
+
+## 5. UML class diagrams
+
+- A class is a box with three parts: name, attributes and operations.
+  - `+` means public. `-` means private.
+  - An interface has the label `«interface»` and an italic name.
+- **Association**: a plain line with an arrow, with a multiplicity such as `1`, `0..*` or `1..5`.
+- **Composition**: a filled diamond. The part dies with the whole. For example, a `Library` and its `Book` records.
+- **Aggregation**: a hollow diamond. The part can live alone.
+- **Realisation** (implements): a dashed line with a hollow triangle.
+- **Inheritance**: a solid line with a hollow triangle.
+
+**Try it:** tap a class, then walk the notification to see how the subject calls each observer.
+
+<ClassDiagram />
+
+## 6. Refactoring
+
+Refactoring changes the structure of code, not its behaviour. Do it in small steps, and keep the tests green after each step.
+
+Open the five steps below to see the Strategy refactor, one step at a time.
+
+<StepReveal title="Refactoring if/else to Strategy">
+<Step title="Write tests around the if/else">
+Lock in today's behaviour before you change anything.
+
+```ts
+// A student's 100 becomes 85 today.
+expect(cartTotal("student", 100)).toBe(85);
+```
+</Step>
+<Step title="Extract each branch to a function">
+Move the code of each branch into its own function. The behaviour stays the same.
+
+```ts
+function studentPrice(s: number) { return s * 0.85; }
+```
+</Step>
+<Step title="Create the interface and a class per branch">
+Each class wraps one of the functions.
+
+```ts
+interface PricingStrategy { apply(subtotal: number): number }
+class StudentPrice implements PricingStrategy {
+  apply(s: number) { return studentPrice(s); }
+}
+```
+</Step>
+<Step title="Inject the strategy into the constructor">
+The `Cart` now receives its rule from outside.
+
+```ts
+class Cart {
+  constructor(private price: PricingStrategy) {}
+  total() { return this.price.apply(this.subtotal()); }
+}
+```
+</Step>
+<Step title="Delete the if/else">
+The `Cart` no longer chooses the rule. The caller passes it in, and the tests still pass.
+
+```ts
+// Before: if (rule === "student") { ... } else { ... }
+// After:
+const cart = new Cart(new StudentPrice());
+```
+</Step>
+</StepReveal>
+
+### Smells that suggest it
+
+- A long `if/else` or `switch` on a type.
+- Copy-pasted branches.
+- A class that changes for unrelated reasons.
+
+## Common mistakes
+
+- Using a pattern because it is a pattern, not because there is a problem.
+- Confusing inheritance (is-a) with composition (has-a). Prefer composition.
+- Treating SOLID as laws instead of guidelines.

@@ -1,0 +1,302 @@
+---
+exercises:
+  - id: linear-search
+    title: Linear search with a counter
+    statement: |
+      Write `linearSearch(a, target)`. It must return `{ index, probes }`, where `probes` counts how many array elements the loop looked at.
+
+      Run it on `makeData(1000)` and search for the last element of that array.
+
+      The data comes from a fixed generator, so you get the same numbers every time. No file is needed.
+    hints:
+      - Loop from the first element and stop as soon as `a[i]` equals the target.
+      - Count one probe each time you look at an element, before you compare.
+      - "If the loop ends without a match, return `index: -1` with the same probe count."
+    solutionSteps:
+      - |
+        **Goal.** Count the work of the simplest search: look at elements one by one until the target is found. The counter `probes` is the measure we will compare later.
+      - |
+        **Code.** Run it. The code block is independent, so it includes the generator.
+
+        <CodePlayground title="Linear search with a counter">
+        ```js
+        function makeData(n, seed = 7) {
+          const a = [];
+          let s = seed;
+          for (let i = 0; i < n; i++) {
+            s = (s * 1103515245 + 12345) % 2147483648;
+            a.push(s % 10000);
+          }
+          return a;
+        }
+        function linearSearch(a, target) {
+          let probes = 0;
+          for (let i = 0; i < a.length; i++) {
+            probes++;
+            if (a[i] === target) return { index: i, probes };
+          }
+          return { index: -1, probes };
+        }
+        const data = makeData(1000);
+        console.log(linearSearch(data, data[999]));
+        console.log("target:", data[999]);
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `makeData(1000)` builds 1000 integers between 0 and 9999 from a fixed seed. The same seed always gives the same list.
+        - `let probes = 0;` starts the counter at zero.
+        - `for (let i = 0; i < a.length; i++)` visits positions `0, 1, 2, ...` in order.
+        - `probes++;` counts one look at `a[i]`, before the comparison.
+        - `if (a[i] === target) return { index: i, probes };` stops at the first match and returns its position and the count so far.
+        - `return { index: -1, probes };` runs only if the loop finishes with no match. The count is then the full length.
+        - `data[999]` is the last element, so the search must look at every element before it.
+      - |
+        **Output.**
+        ```
+        { index: 824, probes: 825 }
+        target: 2624
+        ```
+      - |
+        **Reading the output.** The target value is 2624. It first appears at position 824, not 999, so the search stops after 825 looks (positions 0 to 824). The value also sits at the end of the list, but the search returns the first match it finds.
+
+        The lab expects "at most 1000 probes". The real run gives 825, which is within that bound.
+
+        JavaScript numbers lose exact integer precision above 2^53, so this generator is not a textbook one. It is still the same on every run, which is all this lab needs.
+      - |
+        **Recall.** In the worst case linear search looks at all `n` elements. That is why it costs `O(n)`. See lesson section "3. Searching", then "Linear search".
+    finalAnswer: "The search returns index 824 after 825 probes, because the value 2624 first appears at position 824."
+
+  - id: binary-search
+    title: Binary search with a counter
+    statement: |
+      Sort a copy of the data with `(x, y) => x - y`. Then write `binarySearch(a, target)`. It must return `{ index, probes }` and work on the sorted array.
+
+      Run it on the sorted copy for the smallest value, and for `-5`, which is not in the list.
+    hints:
+      - Keep a window `lo` to `hi` and look at its middle element.
+      - If the middle is smaller than the target, the target must be to the right.
+      - Sort with a numeric comparator. The default sort compares text, so `10` would come before `9`.
+    solutionSteps:
+      - |
+        **Goal.** Show that a sorted array can be searched by halving the window. Each probe removes half of what is left, so the count grows much more slowly than the list.
+      - |
+        **Code.** Run it. The code block is independent, so it includes the generator.
+
+        <CodePlayground title="Binary search with a counter">
+        ```js
+        function makeData(n, seed = 7) {
+          const a = [];
+          let s = seed;
+          for (let i = 0; i < n; i++) {
+            s = (s * 1103515245 + 12345) % 2147483648;
+            a.push(s % 10000);
+          }
+          return a;
+        }
+        function binarySearch(a, target) {
+          let lo = 0, hi = a.length - 1, probes = 0;
+          while (lo <= hi) {
+            const mid = Math.floor((lo + hi) / 2);
+            probes++;
+            if (a[mid] === target) return { index: mid, probes };
+            if (a[mid] < target) lo = mid + 1;
+            else hi = mid - 1;
+          }
+          return { index: -1, probes };
+        }
+        const data = makeData(1000);
+        const sorted = [...data].sort((x, y) => x - y);
+        console.log(binarySearch(sorted, sorted[0]));
+        console.log(binarySearch(sorted, -5));
+        console.log("first five sorted:", sorted.slice(0, 5));
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `const data = makeData(1000);` keeps the original list unchanged.
+        - `[...data]` makes a copy. `.sort((x, y) => x - y)` sorts the copy from smallest to largest. Without the comparator, JavaScript sorts as text.
+        - `let lo = 0, hi = a.length - 1, probes = 0;` sets the window to the whole array.
+        - `while (lo <= hi)` repeats while the window is not empty.
+        - `const mid = Math.floor((lo + hi) / 2);` picks the middle index, rounded down.
+        - `probes++;` counts one look at `a[mid]`.
+        - `if (a[mid] === target) return { index: mid, probes };` is the success case.
+        - `if (a[mid] < target) lo = mid + 1;` means the target is larger, so the left half including `mid` can be dropped.
+        - `else hi = mid - 1;` means the target is smaller, so the right half including `mid` can be dropped.
+        - `return { index: -1, probes };` runs when the window is empty, so the value is absent.
+      - |
+        **Output.**
+        ```
+        { index: 2, probes: 8 }
+        { index: -1, probes: 9 }
+        first five sorted: [ 0, 0, 0, 8, 16 ]
+        ```
+      - |
+        **Reading the output.** The smallest value is 0, and it appears three times (positions 0, 1, 2). Binary search returned position 2, which is a correct position for 0, but not the first one. Any position with the value is a valid answer here.
+
+        Searching for `-5`, which is absent, took 9 probes and returned `-1`. The lab note said 10 probes. The real run gives 9, so the lab note is off by one. The real number is shown here.
+
+        Both results fit the bound of about `log2(1000)`, which is around 10. Going from 1000 items to 2000 would add only one probe.
+
+        **Note.** The lab's expected value of 10 probes for `-5` does not match the real run. Nothing failed in the code. The lab note was wrong, and the value shown above is the real output.
+      - |
+        **Recall.** Binary search costs `O(log n)`. It only works on sorted data, and the sorting cost is paid first. See lesson section "3. Searching", then "Binary search".
+    finalAnswer: "The smallest value is found at index 2 after 8 probes. The absent value -5 returns -1 after 9 probes."
+
+  - id: count-comparisons
+    title: Count comparisons of insertion sort and merge sort
+    statement: |
+      Write two sort functions that return the sorted array and the number of comparisons they made:
+
+      - `insertionSort(input)` inserts each element into the sorted part on its left.
+      - `mergeSort(input)` splits the array in halves, sorts each half, and merges them.
+
+      Run both on random-looking data for `n = 100` and `n = 1000`, and compare how the counts grow.
+    hints:
+      - In insertion sort, count each comparison of two neighbours, including the one that stops the loop.
+      - In merge sort, count one comparison each time both halves still have an element to compare.
+      - Compare the ratio of the counts when `n` grows ten times, not only the raw numbers.
+    solutionSteps:
+      - |
+        **Goal.** Count the comparisons of two sorts and see how the count grows with `n`. Insertion sort does work proportional to `n` squared. Merge sort does work proportional to `n log n`.
+      - |
+        **Code.** Run it. The code block is independent, so it includes the generator and both sorts.
+
+        <CodePlayground title="Insertion sort and merge sort comparisons">
+        ```js
+        function makeData(n, seed = 7) {
+          const a = [];
+          let s = seed;
+          for (let i = 0; i < n; i++) {
+            s = (s * 1103515245 + 12345) % 2147483648;
+            a.push(s % 10000);
+          }
+          return a;
+        }
+        function insertionSort(input) {
+          const a = [...input];
+          let comparisons = 0;
+          for (let i = 1; i < a.length; i++) {
+            let j = i;
+            while (j > 0) {
+              comparisons++;
+              if (a[j - 1] <= a[j]) break;
+              [a[j - 1], a[j]] = [a[j], a[j - 1]];
+              j--;
+            }
+          }
+          return { sorted: a, comparisons };
+        }
+        function mergeSort(input) {
+          let comparisons = 0;
+          const sort = (a) => {
+            if (a.length < 2) return a;
+            const mid = a.length >> 1;
+            const l = sort(a.slice(0, mid)), r = sort(a.slice(mid));
+            const out = [];
+            let i = 0, j = 0;
+            while (i < l.length && j < r.length) {
+              comparisons++;
+              out.push(l[i] <= r[j] ? l[i++] : r[j++]);
+            }
+            return out.concat(l.slice(i), r.slice(j));
+          };
+          const sorted = sort(input);
+          return { sorted, comparisons };
+        }
+        for (const n of [100, 1000]) {
+          const d = makeData(n);
+          console.log(n, insertionSort(d).comparisons, mergeSort(d).comparisons);
+        }
+        ```
+        </CodePlayground>
+      - |
+        **Line by line: insertion sort.**
+        - `const a = [...input];` copies the input, so the caller's array is not changed.
+        - `for (let i = 1; ...)` takes element `i` and inserts it into the sorted part `0..i-1`.
+        - `while (j > 0)` moves the element left while it is smaller than its left neighbour.
+        - `comparisons++;` counts each neighbour check.
+        - `if (a[j - 1] <= a[j]) break;` stops when the element is already in place.
+        - `[a[j - 1], a[j]] = [a[j], a[j - 1]];` swaps the two neighbours.
+        - `j--;` moves the element one step left and repeats the check.
+
+        **Line by line: merge sort.**
+        - `if (a.length < 2) return a;` is the base case: an array of length 0 or 1 is already sorted.
+        - `const mid = a.length >> 1;` finds the middle, the same as dividing by 2 and rounding down.
+        - `sort(a.slice(0, mid))` and `sort(a.slice(mid))` sort each half, by calling the same function.
+        - `while (i < l.length && j < r.length)` merges while both halves still have elements.
+        - `comparisons++;` counts one comparison of the two heads.
+        - `out.push(l[i] <= r[j] ? l[i++] : r[j++]);` takes the smaller head.
+        - `out.concat(l.slice(i), r.slice(j))` adds the leftover elements of the half that is not empty. No comparisons are needed for them.
+      - |
+        **Output.**
+        ```
+        100 2594 545
+        1000 243811 8689
+        ```
+      - |
+        **Reading the output.** With `n = 100`, insertion sort made 2594 comparisons and merge sort made 545. With `n = 1000`, the counts are 243811 and 8689.
+
+        When `n` grows ten times, insertion sort grows by about 94 times (243811 / 2594). Merge sort grows by about 16 times (8689 / 545). The pure quadratic rule predicts about 100 times, and the `n log n` rule predicts about 15 times. The real numbers match both predictions closely.
+
+        The gap is large for big inputs: at `n = 1000`, insertion sort does about 28 times more comparisons than merge sort.
+      - |
+        **Recall.** Insertion sort is `O(n^2)` in the average and worst case. Merge sort is `O(n log n)` in all cases. See lesson section "4. Quadratic sorts", then "5. Merge sort", then "Cost".
+    finalAnswer: "Insertion sort makes 2594 comparisons at n = 100 and 243811 at n = 1000. Merge sort makes 545 and 8689."
+
+  - id: insertion-best-case
+    title: Best case of insertion sort
+    statement: |
+      Run `insertionSort` on a list that is already sorted, with 1000 items. Count the comparisons.
+
+      Compare the result with the count you got for random data in the previous exercise.
+    hints:
+      - In the inner loop, what happens when `a[j - 1] <= a[j]` is true at the first check?
+      - Count how many times the outer loop runs for `n = 1000`.
+    solutionSteps:
+      - |
+        **Goal.** Find the best case of insertion sort: the input is already sorted and needs no moves. It should be far cheaper than the random case.
+      - |
+        **Code.** Run it. This block includes the sort, and the input is `0, 1, ..., 999`.
+
+        <CodePlayground title="Insertion sort on sorted input">
+        ```js
+        function insertionSort(input) {
+          const a = [...input];
+          let comparisons = 0;
+          for (let i = 1; i < a.length; i++) {
+            let j = i;
+            while (j > 0) {
+              comparisons++;
+              if (a[j - 1] <= a[j]) break;
+              [a[j - 1], a[j]] = [a[j], a[j - 1]];
+              j--;
+            }
+          }
+          return { sorted: a, comparisons };
+        }
+        const sortedInput = Array.from({ length: 1000 }, (_, i) => i);
+        console.log(insertionSort(sortedInput).comparisons);
+        ```
+        </CodePlayground>
+      - |
+        **Line by line.**
+        - `Array.from({ length: 1000 }, (_, i) => i)` builds `0, 1, ..., 999`. This list is already sorted.
+        - The outer loop runs for `i = 1` to `999`, so 999 times.
+        - In each outer step, `a[j - 1] <= a[j]` is true at the first check, because the left neighbour is smaller. The `break` runs straight away.
+        - So each outer step costs exactly one comparison and no swap.
+      - |
+        **Output.**
+        ```
+        999
+        ```
+      - |
+        **Reading the output.** The count is 999, which is `n - 1`. The work is linear. Compare it with the random data from the previous exercise, where the count for 1000 items was 243811. Insertion sort is fast on nearly sorted data and slow on data in reverse or random order.
+
+        This is why insertion sort is a good choice when data arrives almost sorted, even though its worst case is quadratic.
+      - |
+        **Recall.** Best case `O(n)`, worst and average case `O(n^2)`. See lesson section "4. Quadratic sorts", then "Insertion sort".
+    finalAnswer: "On a sorted list of 1000 items, insertion sort makes 999 comparisons, which is n - 1."
+---
+
+This TP measures algorithms by counting. Each exercise runs a small JavaScript function in the browser and reads the counter it returns. No network is needed, and the data is generated, so the numbers are the same each time.

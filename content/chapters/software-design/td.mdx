@@ -1,0 +1,170 @@
+---
+exercises:
+  - id: report-srp
+    title: Exercise 1, Report class and SOLID
+    statement: |
+      A class `Report` has `calculate()`, `formatAsPdf()`, `saveToDatabase()` and `sendByEmail()`.
+
+      Which SOLID principle does it break? Propose a split and say what each new class is responsible for.
+    hints:
+      - |
+        Count the reasons this class could change. Each reason is a different kind of work.
+      - |
+        The principle is the single responsibility principle: one class, one reason to change. Group the four methods by the kind of work they do.
+    solutionSteps:
+      - |
+        **Recall.** Single responsibility principle (SRP): a class should have one reason to change. If two kinds of work live in one class, a change to one can break the other. See the SOLID section of the lesson.
+      - |
+        **Find the reasons to change.** Look at each method:
+        - `calculate()` changes when the business rules for the numbers change.
+        - `formatAsPdf()` changes when the layout of the PDF changes.
+        - `saveToDatabase()` changes when the storage or database schema changes.
+        - `sendByEmail()` changes when the email delivery changes.
+
+        Four kinds of work means four reasons to change, so the class breaks SRP.
+      - |
+        **Split by responsibility.** Give each kind of work its own class:
+        - `ReportCalculator` holds the business numbers (`calculate()`).
+        - `PdfFormatter` holds the PDF layout (`formatAsPdf()`).
+        - `ReportRepository` holds the persistence (`saveToDatabase()`).
+        - `Mailer` holds the email delivery (`sendByEmail()`).
+      - |
+        **Coordinate.** A thin `ReportService` calls the four classes in order. It contains no business rule of its own, so it has almost no reason to change.
+      - |
+        **Check.** Ask the question again for each new class: how many reasons to change does it have? Each one has exactly one. A change to the PDF layout now touches only `PdfFormatter`, and cannot break `calculate()`.
+    finalAnswer: The class breaks the single responsibility principle. Split it into ReportCalculator, PdfFormatter, ReportRepository and Mailer, with a thin ReportService that calls them.
+
+  - id: shape-area-open-closed
+    title: Exercise 2, Adding a shape
+    statement: |
+      Here is a function:
+
+      ```js
+      function area(shape) {
+        if (shape.kind === "circle") return Math.PI * shape.r ** 2;
+        if (shape.kind === "rect") return shape.w * shape.h;
+      }
+      ```
+
+      What happens when we add triangles? Rewrite the design so that adding a shape touches no existing code.
+    hints:
+      - |
+        Ask where the new triangle branch would go, and which lines you would have to edit to add it.
+      - |
+        The principle is the open/closed principle: open for extension, closed for modification. Give each shape its own `area` method behind a common interface.
+    solutionSteps:
+      - |
+        **Recall.** Open/closed principle: a design is open for extension (new behaviour can be added) and closed for modification (existing code is not edited to add it).
+      - |
+        **What goes wrong with triangles.** To add `"triangle"` we must add a new `if` branch inside `area`. That means editing a function that already works for circles and rectangles.
+      - |
+        **Why the edit is risky.** Every edit can break the existing branches: a typo in the new line, or a changed condition, breaks circles or rectangles too. The function also returns `undefined` for an unknown kind, so a missing branch fails silently.
+      - |
+        **Define a common interface.** Each shape knows its own area:
+        - `interface Shape { area(): number }`
+
+        The caller now only needs to know that the object has an `area` method.
+      - |
+        **Give each shape its own class.**
+        - `class Circle implements Shape`, with `area()` returning `Math.PI * r ** 2`.
+        - `class Rect implements Shape`, with `area()` returning `w * h`.
+
+        The function `area(shape)` becomes `shape.area()`, so it no longer needs to know the kinds.
+      - |
+        **Add a triangle.** Write a new `class Triangle implements Shape` with its own `area()`. No existing class or function changes. The new shape is a new class only.
+      - |
+        **Check.** Count the edited files when a shape is added: with the interface, the answer is zero existing files, and the only new code is the new class.
+    finalAnswer: Adding triangles means editing area with a new branch, which breaks open/closed. With an interface Shape and an area method on each class, a Triangle is just a new class and no existing code changes.
+
+  - id: library-uml-multiplicities
+    title: Exercise 3, UML class diagram of a library
+    statement: |
+      Draw (describe) a UML class diagram:
+
+      - a `Library` owns many `Book`s;
+      - a `Member` can borrow between 0 and 5 books at a time;
+      - a book is borrowed by at most one member.
+
+      Give the multiplicities and the kind of each relation.
+    hints:
+      - |
+        Two relations. For the library, ask whether a book can exist without its library. For the member, ask how many books one member holds and how many members one book can have.
+      - |
+        In UML, the multiplicity written at one end says how many objects at that end are linked to one object at the other end. Read each end on its own.
+    solutionSteps:
+      - |
+        **Recall.** A UML multiplicity is written at an end of a relation. It says how many objects at that end are linked to one object at the other end. A composition (filled diamond on the owner side) means the part cannot exist without its owner.
+      - |
+        **(a) Library to Book.** The library owns its books, and a book record has no meaning without its library. This is a composition, drawn with a filled diamond on the `Library` side.
+        - At the `Library` end: `1`, each book belongs to exactly one library.
+        - At the `Book` end: `0..*`, one library owns zero or more books.
+      - |
+        **(b) Member to Book.** A member borrows books, and no ownership is involved. This is a plain association, labelled "borrows".
+        - At the `Book` end: `0..5`, one member holds between 0 and 5 books at a time.
+        - At the `Member` end: `0..1`, one book is borrowed by at most one member, and may be on the shelf (0).
+      - |
+        **Check.** Read each end back as a sentence. "One library has many books, and each book has exactly one library." "One member has up to five books, and one book has at most one member." Both sentences match the text.
+    finalAnswer: Library to Book is a composition, 1 on the Library side and 0..* on the Book side. Member to Book is an association "borrows", 0..1 on the Member side and 0..5 on the Book side.
+
+  - id: coupling-cohesion-classify
+    title: Exercise 4, Coupling and cohesion
+    statement: |
+      Classify each sentence as high or low coupling and high or low cohesion:
+
+      - (a) `OrderService` calls `PaymentGateway` through an interface;
+      - (b) a `Utils` class with `parseDate`, `sendEmail`, `drawChart`;
+      - (c) `OrderService` reads the fields of `Customer` directly and changes them;
+      - (d) `Invoice` holds only invoice data and its total computation.
+    hints:
+      - |
+        Coupling asks how much one class depends on the inside of another. Cohesion asks whether everything inside one class belongs together.
+      - |
+        Low coupling means the class depends on an abstraction, not on the details of another class. High cohesion means the methods and fields all serve one purpose.
+    solutionSteps:
+      - |
+        **Recall.** Coupling is how much one class depends on another class's internals. Low coupling is good. Cohesion is how well the parts of one class belong together. High cohesion is good.
+      - |
+        **(a) Low coupling.** `OrderService` only knows an interface, so it does not depend on how `PaymentGateway` works. You can swap the gateway without changing `OrderService`.
+      - |
+        **(b) Low cohesion.** `parseDate`, `sendEmail` and `drawChart` have nothing in common. The class is a grab bag of unrelated functions.
+      - |
+        **(c) High coupling.** `OrderService` reads and changes the fields of `Customer` directly. It knows the inside of `Customer`, so a change to `Customer` breaks `OrderService`.
+      - |
+        **(d) High cohesion.** Every field and method of `Invoice` concerns invoices: its data and its total. The parts belong together.
+      - |
+        **Check.** The two good cases (a and d) have an interface or a single purpose. The two bad cases (b and c) mix unrelated work or reach into other classes.
+    finalAnswer: (a) low coupling. (b) low cohesion. (c) high coupling. (d) high cohesion.
+
+  - id: observer-weather-station
+    title: Exercise 5, Observer pattern on a weather station
+    statement: |
+      A `WeatherStation` has two attached observers `A` and `B` (in that order).
+
+      1. Describe the calls triggered by `setTemp(21)`.
+      2. Then observer `A` detaches and `setTemp(25)` is called. What changes?
+
+      Use `ClassDiagram` in the solution.
+    hints:
+      - |
+        In the observer pattern the subject keeps a list of observers and notifies each one when its state changes. Follow the list in the order it was built.
+      - |
+        Detaching removes an observer from the list. Ask which observers are left in the list when the second call happens.
+    solutionSteps:
+      - |
+        **Recall.** Observer pattern: the subject keeps a list of observers. When its state changes, it calls `update` on each observer in the list.
+      - |
+        **(1) Call setTemp(21).** The station stores the new value 21 first.
+      - |
+        **Notify in order.** The list holds `A` then `B`, so the station calls `A.update(21)` and then `B.update(21)`.
+      - |
+        **(2) After A detaches.** The list now holds only `B`. The station is not changed: only its observer list is.
+      - |
+        **Call setTemp(25).** The station stores 25, then calls only `B.update(25)`. `A` receives nothing.
+      - |
+        **Walk the diagram.** Follow one notification step by step in the diagram below. Press "Walk the notification" to see the steps.
+
+        <ClassDiagram />
+      - |
+        **Check.** Before the detach, two calls happened, one per observer. After the detach, one call happens, and it goes to `B` with the new value 25. The number of calls equals the number of observers in the list.
+    finalAnswer: setTemp(21) calls A.update(21) then B.update(21). After A detaches, setTemp(25) calls only B.update(25). The station itself does not change, only its observer list does.
+---

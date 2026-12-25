@@ -1,0 +1,128 @@
+---
+objectives:
+  - "Work with 2D vectors: add, scale, dot product, norm."
+  - See a $2\times2$ matrix as a map that moves points in the plane.
+  - Multiply matrices and read the product as two maps in a row.
+  - Use the determinant and the inverse to know when a map can be undone.
+  - Find eigenvectors and eigenvalues, and use them to diagonalise a matrix.
+prerequisites:
+  - "Basic algebra: solving equations, working with $x$ and $y$."
+  - "Trigonometry: $\\cos\\theta$ and $\\sin\\theta$ for angles."
+tldr: A matrix is a map. It sends each point of the plane to a new point, and its eigenvectors are the directions it only stretches.
+readingMinutes: 5
+---
+
+## 1. Vectors
+
+- A vector in the plane is a pair $v = (x, y)$. Think of it as an arrow from the origin.
+- To add two vectors, add their components. To scale by $k$, multiply both components by $k$. The arrow gets stretched.
+- Basis vectors: $e_1 = (1, 0)$ and $e_2 = (0, 1)$. Every vector is $x\,e_1 + y\,e_2$.
+- Norm (length): $\|v\| = \sqrt{x^2 + y^2}$.
+- Dot product:
+
+<MathBlock tex="u \cdot v = u_1 v_1 + u_2 v_2 = \|u\|\,\|v\|\cos\theta" />
+
+- The dot product is $0$ exactly when the two vectors are perpendicular.
+
+## 2. A matrix is a map
+
+- A $2\times2$ matrix sends a point $(x, y)$ to a new point:
+
+<MathBlock tex="A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}, \qquad A\begin{pmatrix} x \\ y \end{pmatrix} = \begin{pmatrix} ax + by \\ cx + dy \end{pmatrix}" />
+
+- This kind of map is **linear**: $A(u+v) = Au + Av$ and $A(kv) = k\,Av$.
+- Linear maps keep lines as lines, keep the origin fixed, and keep grid lines parallel and evenly spaced.
+- **The columns are the key.** The columns of $A$ are where the basis vectors land: $Ae_1 = (a, c)$ and $Ae_2 = (b, d)$. If you know those two, you know the whole map.
+
+Some common matrices:
+
+| Map | Matrix | What it does |
+| --- | --- | --- |
+| Identity | $\begin{pmatrix}1&0\\0&1\end{pmatrix}$ | Changes nothing |
+| Stretch | $\begin{pmatrix}2&0\\0&1/2\end{pmatrix}$ | Doubles $x$, halves $y$ |
+| Shear | $\begin{pmatrix}1&1\\0&1\end{pmatrix}$ | Slides the top of the grid to the right |
+| Reflection | $\begin{pmatrix}-1&0\\0&1\end{pmatrix}$ | Mirror in the $y$ axis |
+| Rotation | $\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}$ | Turns every point by $\theta$ around the origin |
+
+<MatrixTransform m={[1,1,0,1]} />
+
+Try it: move the sliders to change $a$, $b$, $c$ and $d$ and watch the grid move. Use the presets to load the matrices from the table.
+
+## 3. Product of matrices = composition
+
+- $(AB)v = A(Bv)$. To apply $AB$, first apply $B$, then apply $A$.
+- Entry $(i, j)$ of $AB$ is row $i$ of $A$ dotted with column $j$ of $B$.
+- Order matters. Usually $AB \neq BA$.
+
+Example:
+
+<MathBlock tex="A = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}, \quad B = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}" />
+
+- $AB = \begin{pmatrix} 2 & 1 \\ 4 & 3 \end{pmatrix}$: this swaps the columns of $A$.
+- $BA = \begin{pmatrix} 3 & 4 \\ 1 & 2 \end{pmatrix}$: this swaps the rows of $A$.
+
+- Matrix product is **associative**: $(AB)C = A(BC)$.
+
+## 4. Determinant and inverse
+
+- Determinant of a $2\times2$ matrix:
+
+<MathBlock tex="\det A = ad - bc" />
+
+- Meaning: the unit square turns into a parallelogram with area $|\det A|$.
+- A negative sign means the map flips orientation (like a mirror). A positive sign means it keeps it.
+- $\det(AB) = \det A \cdot \det B$.
+- If $\det A = 0$, the plane is squashed onto a line or a point. Information is lost, so there is no inverse.
+- If $\det A \neq 0$, the inverse undoes the map:
+
+<MathBlock tex="A^{-1} = \frac{1}{ad - bc}\begin{pmatrix} d & -b \\ -c & a \end{pmatrix}, \qquad A^{-1}A = I" />
+
+- Trace: $\operatorname{tr} A = a + d$.
+
+## 5. Eigenvectors and eigenvalues
+
+- An **eigenvector** is a nonzero vector $v$ that the map only stretches:
+
+<MathBlock tex="Av = \lambda v" />
+
+- $\lambda$ is the **eigenvalue**. If $\lambda < 0$, the vector is also flipped. The direction does not turn.
+
+How to find them:
+
+1. Solve $\det(A - \lambda I) = 0$. For a $2\times2$ matrix this is $\lambda^2 - \operatorname{tr}(A)\,\lambda + \det A = 0$.
+2. For each eigenvalue, solve $(A - \lambda I)v = 0$ to get its eigenvector.
+
+Example: $A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$.
+
+- $\lambda^2 - 4\lambda + 3 = 0$, so $\lambda = 3$ or $\lambda = 1$.
+- For $\lambda = 3$: eigenvector $(1, 1)$. For $\lambda = 1$: eigenvector $(1, -1)$.
+
+<EigenExplorer matrix="symmetric" />
+
+Try it: switch the matrix and see which directions keep their line. Compare the symmetric case with the rotation case.
+
+- A rotation by $90^\circ$ has **no real eigenvector**: its equation $\lambda^2 + 1 = 0$ has no real root.
+- The sum of the eigenvalues is $\operatorname{tr} A$. Their product is $\det A$.
+
+## 6. Diagonalisation
+
+- If $A$ has two independent eigenvectors, put them as the columns of $P$, and put the eigenvalues on the diagonal of $D$. Then:
+
+<MathBlock tex="A = P D P^{-1}, \qquad D = \operatorname{diag}(\lambda_1, \lambda_2)" />
+
+- Powers become easy, because the middle factors cancel:
+
+<MathBlock tex="A^n = P D^n P^{-1}, \qquad D^n = \operatorname{diag}(\lambda_1^n, \lambda_2^n)" />
+
+- Example: for $A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$:
+
+<MathBlock tex="A^n = \frac{1}{2}\begin{pmatrix} 3^n + 1 & 3^n - 1 \\ 3^n - 1 & 3^n + 1 \end{pmatrix}" />
+
+- A **symmetric** matrix ($A = A^T$) always has real eigenvalues and perpendicular eigenvectors.
+
+## Common mistakes
+
+- Thinking $AB = BA$. It is usually false.
+- Reading the rows, instead of the columns, as the images of the basis vectors.
+- Forgetting that an eigenvector must be nonzero.
+- Dividing by $\det A$ without checking that it is not $0$.

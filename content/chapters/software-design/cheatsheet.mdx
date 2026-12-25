@@ -1,0 +1,70 @@
+<Cards>
+  <Card title="SOLID: S, Single responsibility">
+    - **Rule**: a class has one reason to change.
+    - **Smell**: one class changes for unrelated reasons (a `Report` that calculates, formats PDFs, saves and sends email).
+  </Card>
+  <Card title="SOLID: O, Open/closed">
+    - **Rule**: open for extension, closed for modification. Add behaviour by adding code, not by editing old code.
+    - **Smell**: a `switch` or `if/else` on a type tag that you must edit for each new type.
+  </Card>
+  <Card title="SOLID: L, Liskov substitution">
+    - **Rule**: code written for a base type must keep working with any subtype.
+    - **Smell**: a subtype changes behaviour callers rely on (`Square extends Rectangle` where setting the width also changes the height).
+  </Card>
+  <Card title="SOLID: I, Interface segregation">
+    - **Rule**: many small interfaces beat one big one.
+    - **Smell**: a class is forced to implement methods it cannot do (a basic `Printer` that must implement `fax`).
+  </Card>
+  <Card title="SOLID: D, Dependency inversion">
+    - **Rule**: depend on abstractions (interfaces), not on concrete classes.
+    - **Smell**: a high-level class creates or uses a concrete service directly (`OrderService` using `StripeGateway`), so tests cannot pass a fake.
+  </Card>
+  <Card title="Strategy pattern">
+    - **Problem**: a class picks between interchangeable algorithms with `if/else`.
+    - **Solution**: an interface such as `PricingStrategy { apply(subtotal) }`, one class per rule, and the `Cart` receives a strategy and delegates to it.
+    - **Result**: a new rule is a new class; `Cart` is not edited. Each rule is testable alone.
+    - **Use when**: the algorithms change or grow. Not worth it for two stable branches.
+  </Card>
+  <Card title="Observer pattern">
+    - **Problem**: when one object changes, several others must react, without the first knowing who they are.
+    - **Parts**: the **subject** keeps a list of **observers**, each with `update()`. The subject offers `attach` and `detach`.
+    - **Flow**: state changes, then the subject calls `update` on each observer.
+    - **Example**: `WeatherStation` (subject) with `PhoneAlert` and `WebDashboard` (observers).
+    - **Watch out**: notification order is not defined. An observer never detached leaks memory.
+  </Card>
+  <Card title="UML class diagram notation" wide>
+
+| Element | Notation (in words) | Meaning |
+| --- | --- | --- |
+| Class | A box with three parts: name, attributes, operations | The class itself. `+` is public, `-` is private |
+| Interface | Box with the label «interface» and an italic name | A contract with no implementation |
+| Association | A plain line, with an arrow, and a multiplicity (`1`, `0..*`, `1..5`) | One object uses or knows another |
+| Composition | A line with a filled diamond at the whole's end | The part dies with the whole (`Library` and its `Book` records) |
+| Aggregation | A line with a hollow diamond at the whole's end | The part can live on its own |
+| Realisation | A dashed line with a hollow triangle | The class implements the interface |
+| Inheritance | A solid line with a hollow triangle | The subclass is-a the superclass |
+
+  </Card>
+  <Card title="Refactoring recipe: if/else to Strategy">
+    1. Write tests around the existing `if/else`.
+    2. Extract each branch into its own function.
+    3. Create the interface and one class per branch, each wrapping its function.
+    4. Inject the strategy into the constructor.
+    5. Delete the `if/else`. The tests must still pass.
+
+    Keep the tests green after each step. Refactoring changes structure, not behaviour.
+  </Card>
+</Cards>
+
+<Note title="Remember">
+- Good design makes change cheap. Aim for high cohesion and low coupling.
+- SOLID principles are guidelines, not laws.
+- Prefer composition (has-a) over inheritance (is-a).
+</Note>
+
+<Note tone="warning" title="Traps">
+- Using a pattern because it is a pattern, not because there is a problem.
+- Confusing a composition diamond (filled, part dies with the whole) with an aggregation diamond (hollow, part lives on).
+- Mixing up realisation (dashed, hollow triangle) and inheritance (solid, hollow triangle).
+- Reading Strategy as free: it adds types and files.
+</Note>

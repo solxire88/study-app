@@ -221,8 +221,8 @@ console.log(sigmoid(0));
   `Segmented`, `Stat` (`Controls.tsx`), `LiveTex` (KaTeX for math that changes with state, loaded lazily),
   `TexPanel` (rows of live equations that reflow at narrow widths)
   and pure functions in `math.ts` (`scale`, `linspace`, `fmt`, `tex`...). Import them; do not copy them.
-- `components/interactive/samples/` holds the sample module's demo widgets (`NeuronPlayground`,
-  `DecisionBoundary`, `GradientDescentLab`, `LossContour`, `BackpropGraph`). They are registered between
+- `components/interactive/samples/` holds the sample module's demo widgets (`MatrixTransform`,
+  `EigenExplorer`, `SortRace`, `BinarySearchTrace`, `PatternSwitcher`, `ClassDiagram`). They are registered between
   `// sample:start` and `// sample:end` in `registry.ts`; `reset-content` deletes the folder and those lines.
   Read them as worked examples of the ritual below.
 - A widget works anywhere MDX does, including TD/TP/exam `solutionSteps` (an interactive solution):

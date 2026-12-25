@@ -1,0 +1,108 @@
+<Formulas title="Growth and counting">
+  <Formula label="Big-O (upper bound)" tex="\begin{gathered}f(n)=O(g(n)) \iff \\ f(n)\le c\,g(n)\ \text{for all large } n\end{gathered}" />
+  <Formula label="Sum of loop steps (inner loop runs i+1 times)" tex="\begin{gathered}1+2+\dots+n = \frac{n(n+1)}{2} \\ = O(n^2)\end{gathered}" />
+  <Formula label="Halving loop: rounds, n = size" tex="\text{rounds} \approx \log_2 n" />
+</Formulas>
+
+<Formulas title="Searching">
+  <Formula label="Binary search middle, window [lo, hi]" tex="mid = \left\lfloor \frac{lo+hi}{2} \right\rfloor" />
+  <Formula label="Binary search, maximum probes (n = array size)" tex="\lfloor \log_2 n \rfloor + 1 \text{ probes}" />
+  <Formula label="Linear search, worst case (n = array size)" tex="n \text{ comparisons}" />
+</Formulas>
+
+<Formulas title="Merge sort">
+  <Formula label="Recurrence (T(1) = 0)" tex="T(n) = 2\,T(n/2) + n" />
+  <Formula label="Solution for n a power of 2" tex="T(n) = n\log_2 n" />
+  <Formula label="Comparison count, upper bound" tex="n\log_2 n - n + 1" />
+  <Formula label="Comparison-sort lower bound, worst case" tex="\Omega(n\log n)" />
+</Formulas>
+
+<Formulas title="Quadratic sorts">
+  <Formula label="Selection sort comparisons (always about)" tex="\frac{n^2}{2}" />
+  <Formula label="Selection sort swaps, at most (n = size)" tex="n-1" />
+  <Formula label="Insertion sort swaps = number of inversions" tex="\#\{(i,j) : i<j,\ a_i>a_j\}" />
+</Formulas>
+
+<Cards>
+  <Card title="Definitions">
+    - **Big-O**: upper bound on growth; constants and lower terms are dropped.
+    - **Worst case**: the input that costs most. Usually the one we state.
+    - **Best case**: the easiest input.
+    - **Average case**: a typical input.
+    - **Inversion**: a pair of items out of order.
+    - **Stable sort**: equal items keep their original order.
+  </Card>
+
+  <Card title="Big-O classes, slowest growth first">
+    - $O(1)$ constant: read one array cell
+    - $O(\log n)$ logarithmic: binary search
+    - $O(n)$ linear: read every item once
+    - $O(n\log n)$ linearithmic: merge sort
+    - $O(n^2)$ quadratic: two nested loops
+    - $O(2^n)$ exponential: try all subsets
+  </Card>
+
+  <Card title="Linear vs binary search">
+    - **Linear**: any list, unsorted OK. Worst $n$ comparisons.
+    - **Binary**: needs a **sorted** array. Worst $\lfloor \log_2 n \rfloor + 1$ probes.
+    - $n = 1000$: 10 probes. $n = 10^6$: 20 probes.
+    - Sort once ($O(n\log n)$) pays off when you search many times.
+  </Card>
+
+  <Card title="Binary search steps">
+    1. Set $lo = 0$, $hi = n-1$.
+    2. Compute $mid = \lfloor (lo+hi)/2 \rfloor$.
+    3. If $a[mid]$ is the target, stop.
+    4. If $a[mid] <$ target, set $lo = mid+1$. Else set $hi = mid-1$.
+    5. Repeat while $lo \le hi$. If the window is empty, not found.
+  </Card>
+
+  <Card title="Bubble sort">
+    1. Swap neighbours that are out of order.
+    2. Each pass puts the largest remaining item at the end.
+    3. Stop early if a pass swaps nothing.
+  </Card>
+
+  <Card title="Insertion sort">
+    1. Keep a sorted prefix.
+    2. Take the next item and swap it left while it is smaller than its left neighbour.
+    3. Good on nearly sorted data.
+  </Card>
+
+  <Card title="Selection sort">
+    1. Find the minimum of the rest.
+    2. Swap it into place.
+    3. Always about $n^2/2$ comparisons, at most $n-1$ swaps.
+  </Card>
+
+  <Card title="Merge sort">
+    1. **Divide**: split into two halves.
+    2. **Conquer**: sort each half with the same method (recursion).
+    3. **Merge**: combine the two sorted halves in linear time, $O(n)$ extra memory.
+  </Card>
+
+  <Card title="Which sort to pick" wide>
+    | Sort | Best | Worst | Extra memory | Stable? |
+    | --- | --- | --- | --- | --- |
+    | Bubble | $O(n)$ with early exit | $O(n^2)$ | $O(1)$ | yes |
+    | Insertion | $O(n)$ | $O(n^2)$ | $O(1)$ | yes |
+    | Selection | $O(n^2)$ | $O(n^2)$ | $O(1)$ | no |
+    | Merge | $O(n\log n)$ | $O(n\log n)$ | $O(n)$ | yes |
+
+    - Tiny or nearly sorted input: insertion sort.
+    - General input: merge sort, or the library sort.
+  </Card>
+</Cards>
+
+<Note title="Not in the slides">
+The stable column for bubble, insertion and selection sort, and the "selection is not stable" entry, come from the chapter brief, not from the lecture notes. The notes only state that merge sort is stable. Check them against the course before relying on them.
+</Note>
+
+<Note tone="warning" title="Traps">
+- Binary search needs a **sorted** array. On unsorted data it can miss the target.
+- $O(n^2)$ is not always slower: for tiny $n$, constants matter.
+- Big-O drops constants: $3n^2+10n+7$ is $O(n^2)$, not $O(3n^2)$.
+- Best case of bubble and insertion sort is $O(n)$ only on sorted (or nearly sorted) input. Do not state it as the general cost.
+- Merge sort is $O(n\log n)$ in every case, but it needs $O(n)$ extra memory.
+- The log base is irrelevant in Big-O (bases differ by a constant), but the probe count $\lfloor \log_2 n \rfloor + 1$ uses base 2.
+</Note>

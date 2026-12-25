@@ -1,0 +1,142 @@
+---
+exercises:
+  - id: counting-loop
+    title: Counting loop steps
+    statement: |
+      How many times does `count++` run? Give the exact value and the Big-O.
+
+      ```
+      for i in 0..n-1:
+        for j in 0..i:
+          count++
+      ```
+    hints:
+      - For one value of `i`, how many values does `j` take?
+      - Add the inner counts for `i` from 0 to n-1, then use the sum of the first n whole numbers.
+      - The sum $1 + 2 + \dots + n$ equals $\frac{n(n+1)}{2}$.
+    solutionSteps:
+      - |
+        **Inner loop.** For a fixed `i`, `j` goes through $0, 1, \dots, i$. That is $i+1$ values, so `count++` runs $i+1$ times in round `i`.
+      - |
+        **Outer loop.** Add the rounds for $i = 0$ to $n-1$:
+        $$\sum_{i=0}^{n-1}(i+1) = 1 + 2 + \dots + n$$
+      - |
+        **Closed form.** The sum of the first $n$ whole numbers is
+        $$\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$$
+        Expanded: $\frac{n^2}{2} + \frac{n}{2}$.
+      - |
+        **Big-O.** For large $n$ the $n^2$ term dominates and constants are dropped, so the cost is $O(n^2)$.
+      - |
+        **Check.** For $n = 4$ the rounds give $1+2+3+4 = 10$, and $\frac{4 \cdot 5}{2} = 10$. Both agree.
+    finalAnswer: $\frac{n(n+1)}{2}$ executions of `count++`, which is $O(n^2)$.
+
+  - id: binary-search-probes
+    title: Binary search probes
+    statement: |
+      A sorted list has 1000 items. What is the largest number of probes binary search needs? Compare with linear search. (Use the BinarySearchTrace widget in the solution.)
+    hints:
+      - Each probe checks the middle item and throws away one half of what is left.
+      - Count how many halvings take 1000 items down to 1. That count is a base-2 logarithm, rounded down.
+      - Linear search checks items one at a time, so its worst case is the whole list.
+    solutionSteps:
+      - |
+        **Recall.** Binary search probes the middle item. If the target is not there, it keeps only one half. The worst case is the number of halvings until one item is left, which is $\lfloor \log_2 n \rfloor + 1$ probes.
+      - |
+        **Compute the logarithm.** $2^9 = 512 \le 1000 < 1024 = 2^{10}$. So $9 < \log_2 1000 < 10$, and $\lfloor \log_2 1000 \rfloor = 9$.
+      - |
+        **Binary search worst case.** $9 + 1 = 10$ probes.
+      - |
+        **Linear search worst case.** It checks the items one by one. In the worst case it checks all $1000$ items.
+      - |
+        **Compare.** $1000 / 10 = 100$. In the worst case binary search needs 100 times fewer probes.
+      - |
+        **Try it.** The widget below runs binary search on 32 sorted items looking for 40. Watch the range shrink at each probe. For 32 items the worst case is $\lfloor \log_2 32 \rfloor + 1 = 6$ probes.
+
+        <BinarySearchTrace target={40} />
+    finalAnswer: At most $10$ probes for binary search, against up to $1000$ comparisons for linear search.
+
+  - id: insertion-sort-trace
+    title: Insertion sort trace
+    statement: |
+      Run insertion sort (swap adjacent items while the left one is larger) on $[5, 2, 4, 1]$. Write the array after each insertion, and count comparisons and swaps. Relate the swaps to the inversions.
+    hints:
+      - Insertion sort keeps the left part sorted and moves each new item left until it fits.
+      - Each comparison checks a pair; a swap happens only when the left item is larger.
+      - An inversion is a pair of items that are in the wrong order, with the larger one on the left.
+    solutionSteps:
+      - |
+        **Recall.** Take the next item and compare it with the item on its left. If the left item is larger, swap them and compare again. Stop when the left item is smaller or the left end is reached. Each check is one comparison, each swap is one swap.
+      - |
+        **Start.** The array is $[5, 2, 4, 1]$. The left part $[5]$ is already sorted.
+      - |
+        **Insert 2.** Compare $5$ and $2$: $5 > 2$, so swap. Array $[2, 5, 4, 1]$. This insertion: 1 comparison, 1 swap. Running total: 1 comparison, 1 swap.
+      - |
+        **Insert 4.** Compare $5$ and $4$: $5 > 4$, so swap, giving $[2, 4, 5, 1]$. Compare $2$ and $4$: $2 < 4$, so stop. This insertion: 2 comparisons, 1 swap. Running total: 3 comparisons, 2 swaps.
+      - |
+        **Insert 1.** Compare $5$ and $1$: swap, giving $[2, 4, 1, 5]$. Compare $4$ and $1$: swap, giving $[2, 1, 4, 5]$. Compare $2$ and $1$: swap, giving $[1, 2, 4, 5]$. The item reached the left end, so stop. This insertion: 3 comparisons, 3 swaps.
+      - |
+        **Totals.** Comparisons: $1 + 2 + 3 = 6$. Swaps: $1 + 1 + 3 = 5$. The final array is $[1, 2, 4, 5]$.
+      - |
+        **Inversions.** An inversion is a pair $(a_i, a_j)$ with $i < j$ and $a_i > a_j$. In $[5, 2, 4, 1]$ they are $(5,2)$, $(5,4)$, $(5,1)$, $(2,1)$, $(4,1)$. That is 5 inversions.
+      - |
+        **Link.** Each adjacent swap fixes exactly one inversion. So the number of swaps equals the number of inversions: $5 = 5$.
+    finalAnswer: Sorted array $[1, 2, 4, 5]$, with 6 comparisons and 5 swaps. The 5 swaps equal the 5 inversions of $[5, 2, 4, 1]$.
+
+  - id: merge-sort-recurrence
+    title: Merge sort recurrence
+    statement: |
+      Merge sort satisfies $T(n)=2T(n/2)+n$ with $T(1)=0$. Compute $T(8)$ by unrolling, then give $T(n)$ for $n=2^k$.
+    hints:
+      - Each call splits the list in two halves and then does $n$ work to merge them.
+      - Unroll the recurrence level by level. Each level adds $n$, and there are $k$ levels when $n = 2^k$.
+      - Start from $T(1) = 0$ and build $T(2)$, then $T(4)$, then $T(8)$.
+    solutionSteps:
+      - |
+        **Recall.** The rule $T(n)=2T(n/2)+n$ means: sort two halves of size $n/2$, then spend $n$ work to merge them. With $n = 2^k$, halving gives $k$ levels before size 1.
+      - |
+        **Base case.** $T(1) = 0$ (one item needs no work).
+      - |
+        **Size 2.** $T(2) = 2T(1) + 2 = 2 \cdot 0 + 2 = 2$.
+      - |
+        **Size 4.** $T(4) = 2T(2) + 4 = 2 \cdot 2 + 4 = 8$.
+      - |
+        **Size 8.** $T(8) = 2T(4) + 8 = 2 \cdot 8 + 8 = 24$.
+      - |
+        **Unrolling.** Substitute the rule again and again:
+        $$T(n) = 2T\left(\tfrac{n}{2}\right) + n = 4T\left(\tfrac{n}{4}\right) + 2n = \dots = 2^k T(1) + kn$$
+        Each level adds $n$ work, and there are $k$ levels.
+      - |
+        **Closed form.** Since $T(1) = 0$ and $n = 2^k$, we have $k = \log_2 n$, so
+        $$T(n) = n \log_2 n$$
+      - |
+        **Check.** $8 \log_2 8 = 8 \cdot 3 = 24$, which matches $T(8) = 24$ from the steps above.
+    finalAnswer: $T(8) = 24$, and for $n = 2^k$, $T(n) = n\log_2 n$ (with $k = \log_2 n$).
+
+  - id: sort-growth-gap
+    title: Quadratic against n log n
+    statement: |
+      For $n = 10^6$, compare $n\log_2 n$ and $n^2$. How many times more steps does the quadratic sort need? (Use SortRace in the solution to show the gap on 14 items.)
+    hints:
+      - Compute $\log_2 10^6$ first with a calculator.
+      - Divide the quadratic count by the $n \log_2 n$ count. Many factors cancel.
+      - The ratio is $\frac{n^2}{n \log_2 n} = \frac{n}{\log_2 n}$.
+    solutionSteps:
+      - |
+        **Recall.** Merge-type sorts need about $n \log_2 n$ steps. Quadratic sorts such as insertion or bubble sort need about $n^2$ steps in the worst case.
+      - |
+        **Logarithm.** $\log_2 10^6 \approx 19.93$.
+      - |
+        **Merge-type count.** $n \log_2 n = 10^6 \times 19.93 \approx 2.0 \times 10^7$, about 20 million steps.
+      - |
+        **Quadratic count.** $n^2 = (10^6)^2 = 10^{12}$ steps.
+      - |
+        **Ratio.** $$\frac{n^2}{n \log_2 n} = \frac{n}{\log_2 n} = \frac{10^6}{19.93} \approx 50\,000$$
+        The exact value is about $50\,172$. The quadratic sort needs about fifty thousand times more steps.
+      - |
+        **Watch the gap.** The race below sorts the same 14 reversed items with insertion sort (left) and merge sort (right). Count the comparisons and writes of each. On 14 items the gap is small. It grows quickly as $n$ grows, which is the effect the ratio shows.
+
+        <SortRace left="insertion" right="merge" input="reversed" />
+      - |
+        **Check.** The ratio $n / \log_2 n$ grows with $n$, so the quadratic sort falls further behind at larger sizes. This matches the Big-O classes.
+    finalAnswer: About $50\,000$ times more steps. Here $n^2 = 10^{12}$ against $n \log_2 n \approx 2.0 \times 10^7$.
+---

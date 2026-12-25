@@ -1,35 +1,166 @@
 ---
-title: Exam
 exercises:
-  - id: neuron-relu
-    title: ReLU neuron output
+  - id: 2025-final-ex1
+    title: "2025 Final exam - Exercise 1: eigenvalues and powers of a 2x2 matrix"
     statement: |
-      A neuron has inputs $x = (2, -1)$, weights $W = (1, 3)$, bias $b = 0.5$ and a ReLU activation. Compute $y$.
+      (Linear algebra, 6 points.) Let
+
+      $$A=\begin{pmatrix}1&2\\2&1\end{pmatrix}.$$
+
+      a) Find the eigenvalues and eigenvectors of $A$.
+
+      b) Diagonalise $A$.
+
+      c) Compute $A^5$.
+
+      d) Is $A$ invertible? Give $\det A$ and $A^{-1}$.
     hints:
-      - Compute $z = Wx + b$ first, then apply $\max(0, z)$.
+      - Eigenvalues are the roots of $\det(A - \lambda I) = 0$. Expand the $2 \times 2$ determinant first.
+      - For each eigenvalue, solve $(A - \lambda I)v = 0$ and pick any non-zero solution.
+      - Powers are easiest through the diagonal form $A = PDP^{-1}$, where $A^5 = PD^5P^{-1}$.
     solutionSteps:
       - |
-        **Weighted sum.** $Wx = 1 \cdot 2 + 3 \cdot (-1) = -1$.
+        **(a) Recall.** The eigenvalues $\lambda$ solve $\det(A - \lambda I) = 0$. For a $2 \times 2$ matrix this is $\lambda^2 - \operatorname{tr}(A)\,\lambda + \det A = 0$. See lesson "Linear algebra: matrices as maps", section 5 "Eigenvectors and eigenvalues".
       - |
-        **Add the bias.** $z = -1 + 0.5 = -0.5$.
+        **(a) Trace and determinant.** $\operatorname{tr}A = 1 + 1 = 2$ and $\det A = 1 \cdot 1 - 2 \cdot 2 = -3$.
       - |
-        **Activation.** $y = \max(0, -0.5) = 0$.
-    finalAnswer: $y = 0$
-  - id: mse-and-step
-    title: MSE and one update
+        **(a) Characteristic polynomial.** $\lambda^2 - 2\lambda - 3 = 0$. Factor it: $(\lambda - 3)(\lambda + 1) = 0$. So the eigenvalues are $\lambda_1 = 3$ and $\lambda_2 = -1$.
+      - |
+        **(a) Eigenvector for 3.** $A - 3I = \begin{pmatrix}-2&2\\2&-2\end{pmatrix}$. Both rows say $x = y$, so $v_1 = (1, 1)$ works.
+      - |
+        **(a) Eigenvector for -1.** $A + I = \begin{pmatrix}2&2\\2&2\end{pmatrix}$. Both rows say $x = -y$, so $v_2 = (1, -1)$ works.
+      - |
+        **(b) Recall.** If $A$ has two independent eigenvectors, then $A = PDP^{-1}$, where $P$ holds the eigenvectors as columns and $D$ holds the eigenvalues on the diagonal. See lesson "Linear algebra: matrices as maps", section 6 "Diagonalisation".
+      - |
+        **(b) Build P and D.** $P = \begin{pmatrix}1&1\\1&-1\end{pmatrix}$ and $D = \operatorname{diag}(3, -1)$. The inverse is $P^{-1} = \frac{1}{2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}$, since $\det P = -2$.
+      - |
+        **(c) Recall.** Powers of a diagonal matrix act entry by entry: $D^k = \operatorname{diag}(\lambda_1^k, \lambda_2^k)$. Then $A^k = PD^kP^{-1}$.
+      - |
+        **(c) Diagonal power.** $D^5 = \operatorname{diag}(3^5, (-1)^5) = \operatorname{diag}(243, -1)$.
+      - |
+        **(c) Multiply out.** $A^5 = \frac{1}{2}\begin{pmatrix}243 - 1 & 243 + 1\\243 + 1 & 243 - 1\end{pmatrix} = \begin{pmatrix}121&122\\122&121\end{pmatrix}$.
+      - |
+        **(c) Check.** Multiply $A$ by itself: $A^2 = \begin{pmatrix}5&4\\4&5\end{pmatrix}$, then $A^4 = \begin{pmatrix}41&40\\40&41\end{pmatrix}$, then $A^5 = A^4 A = \begin{pmatrix}121&122\\122&121\end{pmatrix}$. Same result.
+      - |
+        **(d) Recall.** A matrix is invertible exactly when $\det A \neq 0$. For a $2 \times 2$ matrix, $\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1} = \frac{1}{ad - bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}$. See lesson "Linear algebra: matrices as maps", section 4 "Determinant and inverse".
+      - |
+        **(d) Determinant.** $\det A = -3$, which is not zero. So $A$ is invertible. (It is also clear from the eigenvalues: neither is zero.)
+      - |
+        **(d) Inverse.** $A^{-1} = \frac{1}{-3}\begin{pmatrix}1&-2\\-2&1\end{pmatrix} = \frac{1}{3}\begin{pmatrix}-1&2\\2&-1\end{pmatrix}$.
+      - |
+        **(d) Check.** The (1,1) entry of $A A^{-1}$ is $\frac{1}{3}(1 \cdot (-1) + 2 \cdot 2) = 1$. This is correct.
+
+        Explore the eigenvectors yourself. The widget shows $[[2,1],[1,2]]$, which has the same eigenvectors as $A$:
+
+        <EigenExplorer matrix="symmetric" />
+      - |
+        **Final.** Eigenvalues $3$ and $-1$, with eigenvectors $(1,1)$ and $(1,-1)$. $A^5 = \begin{pmatrix}121&122\\122&121\end{pmatrix}$. $\det A = -3$ and $A^{-1} = \frac{1}{3}\begin{pmatrix}-1&2\\2&-1\end{pmatrix}$.
+    finalAnswer: |
+      (a) $\lambda = 3$ with $v = (1, 1)$; $\lambda = -1$ with $v = (1, -1)$. (b) $P = \begin{pmatrix}1&1\\1&-1\end{pmatrix}$, $D = \operatorname{diag}(3, -1)$. (c) $A^5 = \begin{pmatrix}121&122\\122&121\end{pmatrix}$. (d) $\det A = -3$ (invertible), $A^{-1} = \frac{1}{3}\begin{pmatrix}-1&2\\2&-1\end{pmatrix}$.
+  - id: 2025-final-ex2
+    title: "2025 Final exam - Exercise 2: binary search, merge sort and complexity"
     statement: |
-      With $\hat{y} = w x$, $w = 2$, two samples $(x, y) = (1, 1)$ and $(2, 3)$, and $\eta = 0.05$:
-      compute the MSE, then the new $w$ after one gradient-descent step.
+      (Algorithms, 7 points.)
+
+      a) A sorted array has 255 elements. How many probes does binary search need at most?
+
+      b) Merge sort on 8 elements: what is the maximum number of comparisons, using $n\log_2 n - n + 1$?
+
+      c) Classify each of the following as $O(1)$, $O(\log n)$, $O(n)$, $O(n\log n)$ or $O(n^2)$:
+
+      - reading the first element of an array;
+      - finding the maximum of an unsorted array;
+      - binary search;
+      - insertion sort in the worst case;
+      - merge sort.
     hints:
-      - "$\\frac{\\partial L}{\\partial w} = \\frac{2}{n} \\sum_i (\\hat{y}_i - y_i)\\,x_i$."
+      - Each binary search probe halves the range that is still possible. Count how many halvings it takes to reach a single element.
+      - Put $n = 8$ into the formula and compute $n \log_2 n$ with care.
+      - For part c, ask how the number of steps grows as $n$ grows. Does it stay constant, halve, grow in a line, or grow as a square?
     solutionSteps:
       - |
-        **Predictions.** $\hat{y}_1 = 2$, $\hat{y}_2 = 4$.
+        **(a) Recall.** Binary search checks the middle element, then keeps only the half where the target can be. With $n$ elements it needs at most $\lfloor \log_2 n \rfloor + 1$ probes. See lesson "Algorithms and complexity", section 3 "Searching".
       - |
-        **MSE.** $L = \frac{1}{2}\left[(2-1)^2 + (4-3)^2\right] = 1$.
+        **(a) Compute.** $255 = 2^8 - 1$, so $\log_2 255 \approx 7.99$. Then $\lfloor 7.99 \rfloor + 1 = 7 + 1 = 8$ probes.
       - |
-        **Gradient.** $\frac{\partial L}{\partial w} = \frac{2}{2}\left[(1)(1) + (1)(2)\right] = 3$.
+        **(a) Check.** Each probe removes half the range. After 8 probes at most one element is left: $255 \to 127 \to 63 \to 31 \to 15 \to 7 \to 3 \to 1 \to 0$. The sequence has 8 probes.
       - |
-        **Update.** $w = 2 - 0.05 \cdot 3 = 1.85$.
-    finalAnswer: $L = 1,\ w = 1.85$
+        **(b) Recall.** The merge sort bound is given in the exam: $n\log_2 n - n + 1$. Merge sort is covered in lesson "Algorithms and complexity", section 5 "Merge sort".
+      - |
+        **(b) Compute.** With $n = 8$: $\log_2 8 = 3$, so $8 \cdot 3 - 8 + 1 = 24 - 8 + 1 = 17$ comparisons at most.
+      - |
+        **(c) Recall.** Big-O describes how the number of steps grows with $n$. See lesson "Algorithms and complexity", sections 2 "Counting loops" and 4 "Quadratic sorts".
+      - |
+        **(c) Constant time, $O(1)$.** Reading the first element takes one step, whatever $n$ is.
+      - |
+        **(c) Linear, $O(n)$.** An unsorted array must be read in full to find its maximum. Doubling $n$ doubles the work.
+      - |
+        **(c) Logarithmic, $O(\log n)$.** Binary search halves the range at each probe. This is the search of part (a).
+      - |
+        **(c) Quadratic, $O(n^2)$.** In the worst case, insertion sort compares each new element with all the sorted ones before it. This gives about $n^2/2$ steps.
+      - |
+        **(c) Linearithmic, $O(n\log n)$.** Merge sort splits the array into halves ($\log n$ levels), and each level does $O(n)$ merging work. The bound in part (b) shows this too.
+      - |
+        **(c) Check.** The list goes from constant ($O(1)$), to logarithmic, to linear, to $n\log n$, to quadratic. It is ordered by growth, as expected.
+
+        Step through the search on a sorted array and watch how the range halves:
+
+        <BinarySearchTrace />
+      - |
+        **Final.** (a) 8 probes. (b) 17 comparisons. (c) Reading the first element: $O(1)$. Maximum of an unsorted array: $O(n)$. Binary search: $O(\log n)$. Insertion sort worst case: $O(n^2)$. Merge sort: $O(n\log n)$.
+    finalAnswer: |
+      (a) 8 probes at most. (b) 17 comparisons at most. (c) First element: $O(1)$; maximum of unsorted array: $O(n)$; binary search: $O(\log n)$; insertion sort worst case: $O(n^2)$; merge sort: $O(n\log n)$.
+  - id: 2025-final-ex3
+    title: "2025 Final exam - Exercise 3: refactoring Notifier with Strategy and Observer"
+    statement: |
+      (Software design, 7 points.) A `Notifier` class sends alerts with
+
+      ```
+      if (channel === "email") ... else if (channel === "sms") ... else if (channel === "push") ...
+      ```
+
+      a) Name the principle that this design breaks and explain the problem when a fourth channel, "chat", is needed.
+
+      b) Refactor with the Strategy pattern: give the interface, the classes and how `Notifier` uses them.
+
+      c) The team now wants every notification also written to an audit log, without `Notifier` knowing about the log. Which pattern fits, and which classes take part?
+    hints:
+      - The principle is about what a class should be open to change for. Ask what must be edited when a new channel is added.
+      - Strategy moves each branch of the if/else into its own class behind one shared interface. Give `Notifier` only that interface.
+      - For part c, think of one object that announces events and any number of objects that react to them, without the announcer knowing who they are.
+    solutionSteps:
+      - |
+        **(a) Recall.** The Open/Closed principle says a class should be open for extension but closed for modification: adding a feature should not force you to edit tested code. See lesson "Software design: SOLID and patterns", section 2 "SOLID".
+      - |
+        **(a) The problem.** `Notifier` must be edited for every new channel. A fourth channel, "chat", means one more `else if` in `Notifier`, and the three working branches must be re-tested. The class grows with every channel and breaks more often.
+      - |
+        **(b) Recall.** Strategy puts each algorithm in its own class behind one interface, and the client calls only the interface. See lesson "Software design: SOLID and patterns", section 3 "Strategy pattern".
+      - |
+        **(b) Interface.** Define `interface Channel { send(msg: string): void }`. Every channel implements it.
+      - |
+        **(b) Concrete classes.** `class EmailChannel implements Channel`, `class SmsChannel implements Channel` and `class PushChannel implements Channel`. Each one holds only the code for its own channel.
+      - |
+        **(b) Use in Notifier.** `class Notifier { constructor(private channel: Channel) {} notify(msg: string) { this.channel.send(msg); } }`. `Notifier` no longer has any `if`. It only knows the `Channel` interface.
+      - |
+        **(b) Chat.** Adding chat now means one new class, `ChatChannel implements Channel`. Nothing else is edited, so the Open/Closed principle holds.
+      - |
+        **(b) Check.** Read `Notifier` again: it has no channel name, no branch and no import of a concrete class. Changing the channel at run time means passing another object to the constructor.
+
+        Switch between the if/else design and the Strategy design to compare them:
+
+        <PatternSwitcher design="strategy" />
+      - |
+        **(c) Recall.** Observer lets one subject notify many observers through one interface, without the subject knowing what they do. See lesson "Software design: SOLID and patterns", section 4 "Observer pattern".
+      - |
+        **(c) Pattern.** The Observer pattern fits. `Notifier` becomes the subject, with `attach(observer)` and `detach(observer)` methods. `AuditLogger` is an observer that implements `Observer` with `update(msg)`, and writes the message to the log.
+      - |
+        **(c) Classes taking part.** The subject (`Notifier`), the `Observer` interface, and the observer (`AuditLogger`). `Notifier` only knows the `Observer` interface, so it does not know about the log. Other observers can be added later the same way.
+      - |
+        **Final.** (a) The Open/Closed principle is broken: each new channel edits `Notifier`. (b) Strategy: `Channel` interface, `EmailChannel`, `SmsChannel`, `PushChannel` and `ChatChannel`, with `Notifier` calling `channel.send`. (c) Observer: `Notifier` as subject with `attach` and `detach`, `AuditLogger` as observer with `update`.
+    finalAnswer: |
+      (a) Open/Closed principle: adding a channel forces an edit of `Notifier` and re-tests of the other branches. (b) Strategy: interface `Channel { send(msg) }`, classes `EmailChannel`, `SmsChannel`, `PushChannel` (and `ChatChannel` added later), `Notifier` holds a `Channel` and calls `send`. (c) Observer: `Notifier` is the subject with `attach` and `detach`; `AuditLogger` implements `Observer` with `update(msg)`.
 ---
+
+- This page holds the 2025 final exam (sample), 20 points in total: exercise 1 (6 points), exercise 2 (7 points), exercise 3 (7 points).
+- The solutions follow the given solution sheet of the exam. Each solution step names the lesson section it uses.
+- Try to solve each exercise first, using the hints one at a time, then open "Show solution" to check your work.

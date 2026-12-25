@@ -1,0 +1,93 @@
+{
+  "questions": [
+    {
+      "id": "coupling-target",
+      "prompt": "Coupling is how much modules depend on each other's details. What should coupling be?",
+      "choices": [
+        "As high as possible",
+        "It does not matter for good design",
+        "As low as possible"
+      ],
+      "answerIndex": 2,
+      "explanation": "The lesson says to aim for low coupling and high cohesion (See 1). High coupling makes one small change break unrelated places."
+    },
+    {
+      "id": "srp-report-class",
+      "prompt": "A `Report` class calculates totals, formats a PDF, saves to the database and sends email. Which SOLID principle does it break?",
+      "choices": [
+        "Single responsibility",
+        "Open/closed",
+        "Dependency inversion"
+      ],
+      "answerIndex": 0,
+      "explanation": "The class has four reasons to change, so the single responsibility principle is broken (See 2). Split it into ReportCalculator, PdfFormatter, ReportRepository and Mailer."
+    },
+    {
+      "id": "isp-printer-interface",
+      "prompt": "A `Printer` interface has `print`, `scan` and `fax`, and a basic printer must implement `fax`. Which principle is broken?",
+      "choices": [
+        "Liskov substitution",
+        "Interface segregation",
+        "Open/closed",
+        "Single responsibility"
+      ],
+      "answerIndex": 1,
+      "explanation": "Interface segregation says many small interfaces beat one big one (See 2). Split it into Printer, Scanner and Fax, so a basic printer does not have to implement fax."
+    },
+    {
+      "id": "strategy-discount-rules",
+      "prompt": "A shopping cart chooses between several interchangeable discount rules with `if/else`. Which pattern puts each rule in its own class behind one interface?",
+      "choices": [
+        "Observer",
+        "A longer if/else chain",
+        "Strategy"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Strategy pattern gives each rule its own class with the same apply() method, and the Cart delegates to it (See 3). Observer is for notifying many objects when one changes."
+    },
+    {
+      "id": "observer-weather-station",
+      "prompt": "A `WeatherStation` must update a `PhoneAlert` and a `WebDashboard` without knowing them in advance. Which pattern fits?",
+      "choices": [
+        "Strategy",
+        "Refactoring",
+        "Observer"
+      ],
+      "answerIndex": 2,
+      "explanation": "In the Observer pattern the subject keeps a list of observers and calls update() on each one (See 4). The station does not need to know who the observers are."
+    },
+    {
+      "id": "uml-composition-symbol",
+      "prompt": "A `Library` owns its `Book` records, and the books go away when the library is deleted. Which UML symbol shows this relation?",
+      "choices": [
+        "Filled diamond (composition)",
+        "Hollow diamond (aggregation)",
+        "Plain line with an arrow (association)"
+      ],
+      "answerIndex": 0,
+      "explanation": "Composition is a filled diamond: the part dies with the whole (See 5). A hollow diamond (aggregation) means the part can live on its own."
+    },
+    {
+      "id": "uml-realisation-line",
+      "prompt": "Which UML line shows that a class implements an interface?",
+      "choices": [
+        "Solid line with a hollow triangle",
+        "Dashed line with a hollow triangle",
+        "Plain line with an arrow"
+      ],
+      "answerIndex": 1,
+      "explanation": "Realisation (implements) is a dashed line with a hollow triangle (See 5). A solid line with a hollow triangle is inheritance."
+    },
+    {
+      "id": "strategy-not-worth-it",
+      "prompt": "According to the notes, when is the Strategy pattern NOT worth its cost?",
+      "choices": [
+        "Two stable branches with a simple if/else",
+        "Several rules that may grow over time",
+        "Observers that must be added at runtime"
+      ],
+      "answerIndex": 0,
+      "explanation": "The notes say Strategy costs more types and files and is not worth it for two stable branches (See 3). Growing rule sets are where it helps, since a new rule is just a new class."
+    }
+  ]
+}
