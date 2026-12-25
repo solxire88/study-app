@@ -14,7 +14,7 @@ const go = (i) => {
   st.sel = 0;
   st.scroll = 0;
 };
-const { refresh, refreshInbox, setupDone, buildProgress, unbuilt, stepIsDone, pickStep, busy, needAgent, runIntake, runReview, runFix, runBuild, runCheck, toggleSite } = createFlow(st, { go });
+const { firstChapter, resumeNote, refresh, refreshInbox, setupDone, buildProgress, unbuilt, stepIsDone, pickStep, busy, needAgent, runIntake, runReview, runFix, runBuild, runCheck, toggleSite } = createFlow(st, { go });
 
 // ------------------------------------------------------------------------------------------
 // Setup
@@ -36,7 +36,7 @@ function applySetup() {
   };
   if (st.status?.sample) {
     st.input = {
-      label: 'This deletes the sample module (chapters, exam, sample widgets). Type "reset" to continue',
+      label: 'This folder still holds the example course that came with Sílabo. Your course replaces it. Your own files are never touched. Type "reset" to continue',
       value: "",
       onSubmit: (v) => (v.trim() === "reset" ? run() : void (st.msg = "Cancelled. Nothing was changed.")),
     };
@@ -61,11 +61,14 @@ function screenSetup() {
     lines.push([t(`${on ? ">" : " "} ${name.padEnd(22)}`, on ? S.inv : ""), t(" "), typeof value === "string" ? t(value, S.bold) : value, t("   " + (on ? hint : ""), S.dim)]);
   });
   lines.push(L(""));
+  lines.push(L(bold("Before you start")));
+  for (const c of C.preflight()) lines.push(L(`  ${c.ok ? "Ready" : "Fix  "}  ${c.label}`, c.ok ? (c.word ? dim("   " + c.word) : "") : dim("   " + c.fix)));
+  lines.push(L(""));
   lines.push(L(bold("Agents on this computer")));
   for (const k of Object.keys(C.PRESETS)) lines.push(L(`  ${k.padEnd(8)}`, C.onPath(k) ? ok("installed") : warn("not found"), C.onPath(k) ? "" : dim("   install: " + C.INSTALL[k])));
-  if (!C.onPath(f.agent)) lines.push(L(""), L(warn(`  "${f.agent}" is not installed. You can finish setup now and install it before the Build step.`)));
+  if (!C.onPath(f.agent)) lines.push(L(""), L(warn(`  "${f.agent}" is not installed. You can finish setup now, but install it before you sort your files (the next step).`)));
   if (f.agent !== "claude") lines.push(L(dim("  Only the claude preset was tested. For the others, check the flags in the settings file.")));
-  if (st.status?.sample) lines.push(L(""), L(warn("  The sample module is still here. Continuing deletes it, after you type reset.")));
+  if (st.status?.sample) lines.push(L(""), L(warn("  The example course is still here. Your course replaces it after you type reset.")));
   const cont = st.sel === FIELDS.length;
   lines.push(L(""), L(t(`${cont ? ">" : " "} Save and continue`, cont ? S.inv : S.bold)));
   return {
@@ -187,6 +190,9 @@ function screenBuild() {
   const eta = avg && bp.left ? mmss(Math.round(avg * bp.left)) : "";
   lines.push(L(bold("Writing your module"), dim(`   ${bp.done} of ${bp.total} done${st.buildRunning ? `   ${mmss(elapsed)} so far` : ""}${st.buildRunning && eta ? `   about ${eta} left` : !st.buildRunning && eta && bp.left ? `   about ${eta} to go` : ""}`)));
   lines.push(L(bar(bp.total ? bp.done / bp.total : 0, Math.max(10, Math.min(60, w - 6)))));
+  const est = C.estimateBuild(bp.tasks, st.durations);
+  const first = approved && !st.buildRunning ? firstChapter() : null;
+  if (!st.buildRunning && est.pieces) lines.push(L(dim(`  ${C.plural(est.pieces, "page")} to write, about ${C.humanTime(est.seconds)}${est.guess ? " (a rough guess)" : ""}.` + (first ? `  Press t to write "${first.title}" first.` : ""))));
   lines.push(L(""));
   lines.push(L(dim("  " + "".padEnd(25) + C.PIECES.map((x) => C.LABELS[x].padEnd(9)).join(""))));
   s.chapters.forEach((ch, i) => {
@@ -207,20 +213,21 @@ function screenBuild() {
   if (!approved) primary = { label: "Review the plan first", run: () => go(2) };
   else if (st.buildRunning) primary = st.paused ? { label: "Resume", run: () => (st.paused = false) } : { label: "Pause after this task", run: () => ((st.paused = true), (st.msg = "Pausing after the current task.")) };
   else if (bp.left > 0 || unbuilt()) primary = { label: bp.done > 0 || Object.keys(st.taskState).length ? "Continue writing" : "Start writing", run: () => needAgent(() => runBuild(false)) };
-  else if (bp.failed.length || bp.skipped.length) primary = { label: `Retry ${bp.failed.length + bp.skipped.length} task(s)`, run: () => needAgent(() => runBuild(true)) };
+  else if (bp.failed.length || bp.skipped.length) primary = { label: `Retry ${C.plural(bp.failed.length + bp.skipped.length, "task")}`, run: () => needAgent(() => runBuild(true)) };
   else primary = { label: "Check the work", run: () => go(4) };
   return {
     lines,
     count: s.chapters.length,
     primary,
-    secondary: st.buildRunning ? [["s", "Skip this task"], ["x", "Stop now"], ["l", "Details"]] : [["l", "Details"], ...(bp.failed.length ? [["c", "Go on anyway"]] : [])],
+    secondary: st.buildRunning ? [["s", "Skip this task"], ["x", "Stop now"], ["l", "Agent log"]] : [["l", "Agent log"], ...(first ? [["t", "Write one chapter first"]] : []), ...(bp.failed.length ? [["c", "Go on anyway"]] : [])],
     keys: {
       x: () => ((st.stop = true), (st.paused = false), C.killJob(st.job, "stopped by you"), (st.msg = "Stopping...")),
       s: () => st.buildRunning && ((st.skipCurrent = true), C.killJob(st.job, "skipped by you")),
       l: () => (st.showLog = !st.showLog),
+      t: () => first && needAgent(() => runBuild(false, first.slug)),
       c: () => go(4),
     },
-    help: ["The agent writes one piece at a time. You can close this window: finished files are kept, and the next run continues.", "A failed task never stops the run. Retry it at the end, or skip it."],
+    help: ["The agent writes one page at a time. You can close this window: finished files are kept, and the next run continues.", "A failed task never stops the run. Retry it at the end, or skip it."],
   };
 }
 
@@ -231,7 +238,7 @@ function screenReview() {
     lines.push(L(bold("Check the work")), L(""), L("  The reviewer re-solves every answer key, compares exercises with your sources and reads every page."), L(dim("  It only reports. It changes no content.")));
     return { lines, primary: busy() ? null : { label: "Run the review", run: () => needAgent(runReview) }, secondary: [["n", "Skip to Done"]], keys: { n: () => go(5) }, help: ["The review writes sources/REVIEW.md."] };
   }
-  lines.push(L(items.length ? warn(`${items.length} problem(s) to look at`) : ok("No problems found")));
+  lines.push(L(items.length ? warn(`${C.plural(items.length, "problem")} to look at`) : ok("No problems found")));
   lines.push(L(""));
   if (st.rawReview) for (const l of (C.read(C.reviewFile) ?? "").split("\n")) lines.push(L(l));
   else {
@@ -251,7 +258,7 @@ function screenReview() {
     lines,
     scrollable: st.rawReview,
     count: items.length,
-    primary: busy() ? null : hasItems ? { label: `Fix all ${items.length} problem(s)`, run: () => needAgent(() => runFix(items, true)) } : { label: "Finish", run: () => go(5) },
+    primary: busy() ? null : hasItems ? { label: `Fix all ${C.plural(items.length, "problem")}`, run: () => needAgent(() => runFix(items, true)) } : { label: "Finish", run: () => go(5) },
     secondary: hasItems ? [["f", "Fix this one"], ["v", "Run review again"], ["o", "Raw report"], ["n", "Skip to Done"]] : [["v", "Run review again"]],
     keys: {
       f: () => items[st.sel] && needAgent(() => runFix([items[st.sel]], false)),
@@ -268,18 +275,19 @@ function screenDone() {
   const bp = buildProgress();
   const lines = [L(bp.done === bp.total && bp.total ? ok("Your module is written") : warn("Your module is partly written")), L("")];
   if (s) {
-    lines.push(L(`  ${s.chapters.length} chapter(s), ${bp.done} of ${bp.total} pieces done`));
-    if (bp.failed.length || bp.skipped.length) lines.push(L(warn(`  ${bp.failed.length + bp.skipped.length} piece(s) failed or skipped. Go back to Build to retry.`)));
-    if (st.review) lines.push(L(`  Review: ${st.review.length} problem(s) listed in sources/REVIEW.md`));
+    lines.push(L(`  ${C.plural(s.chapters.length, "chapter")}, ${bp.done} of ${bp.total} pages done`));
+    if (bp.failed.length || bp.skipped.length) lines.push(L(warn(`  ${C.plural(bp.failed.length + bp.skipped.length, "page")} failed or skipped. Go back to Build to retry.`)));
+    if (st.review) lines.push(L(`  Review: ${C.plural(st.review.length, "problem")} listed in sources/REVIEW.md`));
     if (st.checks.validate != null) lines.push(L(`  Content check: `, st.checks.validate === 0 ? ok("ok") : bad("failed")));
   }
   lines.push(L(""), L(bold("Look at it")), L(`  Press Enter to start the preview and open it in your browser.`), L(dim("  Read every page once: that is the real check.")));
-  lines.push(L(""), L(bold("When you are happy")), L(dim("  git add -A")), L(dim('  git commit -m "Fill module"')), L(dim("  npm run build        static site in out/, ready for any host")));
+  lines.push(L(""), L(bold("To keep a copy")), L(dim("  git add content public components")), L(dim('  git commit -m "Fill module"')), L(dim("  sources/ may hold files you do not own, so these commands leave it out.")));
+  lines.push(L(""), L(bold("To get a folder you can upload to a web host")), L(dim("  npm run build        the result is in the out folder")));
   lines.push(L(""), L(dim("This tool never commits, pushes or deploys. That is your call.")));
   return {
     lines,
     primary: { label: st.dev?.active ? "Stop the preview" : "Open the site", run: () => toggleSite() },
-    secondary: [["v", "Check content"], ["b", "Full build"], ["l", "Details"]],
+    secondary: [["v", "Check content"], ["b", "Full build"], ["l", "Agent log"]],
     keys: { v: () => runCheck("validate"), b: () => runCheck("build"), l: () => (st.showLog = !st.showLog) },
     help: ["The preview is the dev server on localhost. Stop it here or quit."],
   };
@@ -416,7 +424,7 @@ function onPaste(text) {
   }
   const { n, skipped } = C.importPaths(C.parsePastedPaths(text));
   refreshInbox();
-  st.msg = n ? `Added ${n} file(s) to the inbox.${skipped.length ? ` Could not read: ${skipped.join(", ")}` : ""}` : `No files added. ${skipped.length ? "Not found: " + skipped.join(", ") : ""}`;
+  st.msg = n ? `Added ${C.plural(n, "file")} to the inbox.${skipped.length ? ` Could not read: ${skipped.join(", ")}` : ""}` : `No files added. ${skipped.length ? "Not found: " + skipped.join(", ") : ""}`;
   draw();
 }
 function quitAsk() {
@@ -467,6 +475,7 @@ export function main() {
   refresh();
   refreshInbox();
   go(pickStep());
+  st.msg = resumeNote();
   if (Object.values(st.taskState).some((v) => v === "failed")) st.msg = "Resuming: some tasks failed last time. Enter retries them.";
   process.on("SIGINT", () => quit(130));
   process.on("SIGTERM", () => quit(143));

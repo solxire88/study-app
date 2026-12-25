@@ -7,6 +7,13 @@ import * as C from "./core.mjs";
 
 const { root } = C;
 export const STEPS = ["Setup", "Files", "Plan", "Build", "Review", "Done"];
+const { plural } = C;
+export const COST_LINE = "This uses your agent account. Sorting takes a few minutes. Writing a whole module can take an hour or more.";
+// An error the page shows in a labelled banner that stays until the next action. The terminal just shows the text.
+export function markProblem(st, text) {
+  st.msg = text;
+  st.problemMsg = text;
+}
 
 export function newState() {
   const loaded = C.loadState();
@@ -36,12 +43,16 @@ export function newState() {
     help: false,
     buildStarted: 0,
     checks: {},
+    auth: null,
+    retry: null,
+    problemMsg: "",
   };
 }
 
 // Validate the Setup form. Returns an error text, or null when it is fine.
 export function checkForm(f) {
   if (!f.title.trim()) return "Give the module a title first.";
+  if (f.title.trim().length > 80) return "Keep the title to 80 characters or fewer.";
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$/.test(f.lang)) return "Language must be a code like en, fr or pt-BR.";
   if (f.accent && !/^#[0-9a-fA-F]{6}$/.test(f.accent)) return "Accent must be a hex colour like #3d5af1, or empty.";
   if (f.model && !C.MODEL_RE.test(f.model)) return "Model name has a character that is not allowed. Use letters, digits and . _ : / - only, or leave it empty.";
@@ -63,6 +74,7 @@ export function createFlow(st, hooks) {
   const go = (i) => hooks.go(i);
   // Messages name keys in the terminal and buttons in the browser.
   const say = (term, web) => (hooks.web ? web : term);
+  const problem = (text) => markProblem(st, text);
   function refresh() {
     st.status = C.getStatus();
     st.plan = C.parsePlan();
@@ -72,7 +84,7 @@ export function createFlow(st, hooks) {
   function refreshInbox() {
     const files = C.getInbox((rep) => {
       const n = rep.extracted.reduce((a, x) => a + x.files, 0);
-      st.msg = [rep.extracted.length ? `Unpacked ${rep.extracted.length} zip file(s), ${n} files.` : "", ...rep.failed.map((x) => `Could not unpack ${x.zip}: ${x.reason}.`)].filter(Boolean).join(" ");
+      st.msg = [rep.extracted.length ? `Unpacked ${plural(rep.extracted.length, "zip file")}, ${plural(n, "file")}.` : "", ...rep.failed.map((x) => `Could not unpack ${x.zip}: ${x.reason}.`)].filter(Boolean).join(" ");
     });
     const sig = JSON.stringify(files.map((f) => [f.file, f.kb]));
     if (sig !== st.inboxSig) {
@@ -120,33 +132,42 @@ export function createFlow(st, hooks) {
   function needAgent(action) {
     const cfg = C.agentConfig();
     const bin = C.agentBin();
+    st.retry = action;
     if (!C.onPath(bin)) {
-      st.msg = `"${bin}" is not installed. Install it: ${C.INSTALL[cfg.preset] ?? "see its docs"}. Or pick another agent in Setup.`;
+      problem(`"${bin}" is not installed. Install it: ${C.INSTALL[cfg.preset] ?? "see its docs"}. Or pick another agent in Setup.`);
       return;
     }
     if (C.hasConsent()) return action();
+    const command = cfg.template.replace("{prompt}", "<task>");
     st.confirm = {
       text: [
         "How the agent works",
         "",
-        "It runs without asking you before each step. It can read and edit",
-        "files in this folder and run npm commands. It cannot deploy, and",
-        "this tool never commits or pushes.",
+        "Files only change inside this course folder. Nothing is deployed,",
+        "committed or pushed. The agent runs without asking before each step.",
         "",
-        `Command: ${cfg.template.replace("{prompt}", "<task>")}`,
+        COST_LINE,
+        "",
+        `Command: ${command}`,
         "",
         "Allow this? Your answer is remembered for this agent command.",
       ],
+      paras: ["Files only change inside this course folder. Nothing is deployed, committed or pushed.", COST_LINE, "The agent runs without asking you before each step. Your answer is remembered for this agent command."],
+      command,
       onYes: () => {
         C.giveConsent();
         action();
       },
     };
   }
-  async function agentJob(label, prompt, logName) {
+  const authText = () => `${C.AGENT_NAMES[st.auth.preset] ?? st.auth.bin} may not be signed in. Open a terminal, run ${st.auth.bin}, sign in, then ` + say("press Enter to try again.", "press Try again.");
+  // Run one agent task. `quick` means a failure within seconds is probably a sign-in problem.
+  async function agentJob(label, prompt, logName, quick = true) {
     const cfg = C.agentConfig();
+    st.auth = null;
     st.job = C.startJob(label, C.agentArgv(prompt), { logName, timeoutMin: cfg.timeoutMin });
     await st.job.done;
+    if (C.looksUnsigned(st.job, quick)) st.auth = { preset: cfg.preset, bin: C.agentBin() };
     return st.job;
   }
   async function runIntake() {
@@ -158,41 +179,42 @@ export function createFlow(st, hooks) {
     if (j.code === 0 && st.plan) {
       go(2);
       st.msg = say("Plan ready. Check the points below, then press Enter to approve.", "Plan ready. Check the chapters below, then approve.");
-    } else st.msg = `The agent did not write a plan (exit ${j.code}). ` + say("Press l to see why, or Enter to try again.", "Look at the details, or sort again.");
+    } else problem(st.auth ? authText() : `The agent did not write a plan (failed, code ${j.code}). ` + say("Press l to see why, or Enter to try again.", "Open the agent log, or sort again."));
   }
   async function runReview() {
     if (busy()) return;
     st.msg = "Reviewing the module...";
     const j = await agentJob("Reviewing", C.prompts.review(), "review");
     refresh();
-    st.msg = j.code === 0 && st.review ? `Review done: ${st.review.length} problem(s) found.` : `The review did not finish (exit ${j.code}).`;
+    if (j.code === 0 && st.review) st.msg = `Review done: ${plural(st.review.length, "problem")} found.`;
+    else problem(st.auth ? authText() : `The review did not finish (failed, code ${j.code}).`);
     st.sel = 0;
   }
   async function runFix(items, reReview) {
     if (busy()) return;
-    st.msg = `Fixing ${items.length} problem(s)...`;
+    st.msg = `Fixing ${plural(items.length, "problem")}...`;
     const j = await agentJob("Fixing", C.prompts.fix(items), "fix");
     refresh();
     if (j.code !== 0) {
-      st.msg = `The fix run failed (exit ${j.code}). ` + say("Press l for details.", "Look at the details.");
+      problem(st.auth ? authText() : `The fix run failed (code ${j.code}). ` + say("Press l for details.", "Open the agent log."));
       return;
     }
     if (reReview) await runReview();
     else st.msg = say("Fixed. Press v to re-run the review.", "Fixed. Run the review again to check.");
   }
 
-  async function runBuild(retry) {
+  async function runBuild(retry, only) {
     if (busy()) return;
     refresh();
     if (st.plan?.status !== "approved") {
-      st.msg = "Approve the plan first.";
+      problem("Approve the plan first.");
       return go(2);
     }
     try {
       const made = C.prepareChapters(st.plan);
-      if (made.length) st.msg = `Created ${made.length} chapter(s).`;
+      if (made.length) st.msg = `Created ${plural(made.length, "chapter")}.`;
     } catch (e) {
-      st.msg = e.message;
+      problem(e.message);
       return;
     }
     if (retry) for (const k of Object.keys(st.taskState)) if (st.taskState[k] === "failed" || st.taskState[k] === "skipped") delete st.taskState[k];
@@ -201,7 +223,7 @@ export function createFlow(st, hooks) {
     st.paused = false;
     st.buildStarted = Date.now();
     refresh();
-    const queue = C.buildTasks(st.status).filter((x) => x.applicable && !x.filled && !st.taskState[x.key]);
+    const queue = C.buildTasks(st.status).filter((x) => x.applicable && !x.filled && !st.taskState[x.key] && (!only || x.slug === only));
     for (const task of queue) {
       while (st.paused && !st.stop) await C.sleep(300);
       if (st.stop) break;
@@ -213,8 +235,14 @@ export function createFlow(st, hooks) {
       C.saveState(st);
       const prompt = task.piece === "exam" ? C.prompts.exam() : C.prompts.piece(task.slug, task.piece);
       const started = Date.now();
-      const j = await agentJob(`${task.title}: ${C.WHAT[task.piece]}`, prompt, task.key.replace("/", "-"));
+      const j = await agentJob(`${task.title}: ${C.WHAT[task.piece]}`, prompt, task.key.replace("/", "-"), false);
       refresh();
+      if (st.auth && !st.skipCurrent && !st.stop) {
+        // Every other task would fail the same way. Stop here and let the user sign in.
+        delete st.taskState[task.key];
+        C.saveState(st);
+        break;
+      }
       const now = C.buildTasks(st.status).find((x) => x.key === task.key);
       if (st.skipCurrent) {
         st.skipCurrent = false;
@@ -233,6 +261,7 @@ export function createFlow(st, hooks) {
     st.buildRunning = false;
     refresh();
     const bp = buildProgress();
+    if (st.auth) return problem(authText());
     if (st.stop) {
       st.msg = say("Stopped. Enter continues where it left off.", "Stopped. Continue writing picks up where it left off.");
       return;
@@ -241,7 +270,13 @@ export function createFlow(st, hooks) {
     st.job = v;
     await v.done;
     st.checks.validate = v.code;
-    st.msg = bp.failed.length ? `Finished with ${bp.failed.length} failed task(s). ` + say("Enter retries them.", "Retry them from the button below.") : v.code === 0 ? say("All written and valid. Press Enter to check the work.", "All written and valid. Check the work next.") : say("Written, but the content check failed. Press l for details.", "Written, but the content check failed. Look at the details.");
+    if (only && !bp.failed.length && v.code === 0) {
+      st.msg = say("One chapter written. Look at it in the preview, then press Enter to write the rest.", "One chapter written. Look at it in the preview, then write the rest.");
+      return;
+    }
+    if (bp.failed.length) problem(`Finished with ${plural(bp.failed.length, "failed task")}. ` + say("Enter retries them.", "Retry them from the button below."));
+    else if (v.code === 0) st.msg = say("All written and valid. Press Enter to check the work.", "All written and valid. Check the work next.");
+    else problem(say("Written, but the content check failed. Press l for details.", "Written, but the content check failed. Open the agent log."));
   }
 
   async function runCheck(name) {
@@ -250,7 +285,9 @@ export function createFlow(st, hooks) {
     st.job = C.startJob(name, ["npm", "run", name], { logName: name, shell: true });
     await st.job.done;
     st.checks[name] = st.job.code;
-    st.msg = `${name}: ${st.job.code === 0 ? "ok" : say("failed, press l for details", "failed, look at the details")}`;
+    const text = `${name}: ${st.job.code === 0 ? "ok" : say("failed, press l for details", "failed, open the agent log")}`;
+    if (st.job.code === 0) st.msg = text;
+    else problem(text);
   }
 
   function openUrl(url) {
@@ -273,12 +310,27 @@ export function createFlow(st, hooks) {
       const hit = st.dev.lines.join("\n").match(/http:\/\/localhost:\d+/);
       if (hit) {
         st.msg = `Preview running at ${hit[0]}`;
-        openUrl(hit[0]);
+        if (!hooks.web) openUrl(hit[0]);
         return;
       }
       await C.sleep(500);
     }
   }
 
-  return { refresh, refreshInbox, loadForm, setupDone, buildProgress, unbuilt, stepIsDone, pickStep, busy, needAgent, agentJob, runIntake, runReview, runFix, runBuild, runCheck, openUrl, toggleSite };
+  // First chapter that still has something to write, for "try one chapter first".
+  function firstChapter() {
+    const left = st.status ? C.buildTasks(st.status).filter((x) => x.applicable && !x.filled && x.slug) : [];
+    const slug = left[0]?.slug;
+    if (!slug || new Set(left.map((x) => x.slug)).size < 2) return null; // one chapter left: no point in a trial
+    return { slug, title: left[0].title, ...C.estimateBuild(left, st.durations) };
+  }
+  // One sentence for the start of a session that has work in progress.
+  function resumeNote() {
+    if (!setupDone() || !st.plan) return "";
+    const bp = buildProgress();
+    if (bp.total > 0 && bp.done > 0 && bp.done < bp.total) return `Welcome back. ${bp.done} of ${bp.total} pages are written. ` + say("Enter continues.", "Continue from Build.");
+    if (st.plan.status === "approved" && bp.done === 0) return "Welcome back. The plan is approved and nothing is written yet.";
+    return "";
+  }
+  return { problem, authText, firstChapter, resumeNote, refresh, refreshInbox, loadForm, setupDone, buildProgress, unbuilt, stepIsDone, pickStep, busy, needAgent, agentJob, runIntake, runReview, runFix, runBuild, runCheck, openUrl, toggleSite };
 }

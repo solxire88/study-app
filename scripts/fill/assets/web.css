@@ -327,3 +327,61 @@ footer #msg:empty { display: none; }
 nav button .sum { white-space: nowrap; }
 .sev { display: inline-block; min-width: 4.5rem; }
 .sheet dl { align-items: center; }
+
+/* first-run checks and build estimate */
+.checks { list-style: none; margin: .5rem 0 0; padding: 0; max-width: 44rem; }
+.checks li { display: grid; grid-template-columns: 4.5rem 1fr; gap: .75rem; padding: .625rem 0; border-top: 1px solid var(--rule); }
+.checks .st { font-weight: 600; font-size: .875rem; }
+.checks .st.ok { color: var(--success); } .checks .st.bad { color: var(--error); }
+.checks .hint { margin: .125rem 0 0; }
+.est { max-width: 44rem; margin: 0 0 1.5rem; padding: 1rem 1.25rem; background: var(--surface); box-shadow: var(--sheet-stack); }
+.est p { margin: 0 0 .5rem; } .est .btn { margin-top: .25rem; }
+
+/* ===== usability pass: links, banner, folds, truncation, narrow footer ===== */
+a.btn { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 1.125rem; border-radius: 2px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 400 1rem/1.5rem var(--font-ui); text-decoration: none; }
+a.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+a.btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.err { color: var(--error); font-weight: 600; font-size: .875rem; margin: .375rem 0 0; }
+#banner:empty { display: none; }
+.banner { margin: 1.25rem 0 0; padding: .75rem 1rem; border: 1px solid var(--error); border-left-width: 4px; background: var(--raised); max-width: 56rem; }
+.banner strong { color: var(--error); }
+.banner .btn { margin-left: .5rem; }
+details.fold { margin: 0 0 1.5rem; max-width: 44rem; border-top: 1px solid var(--rule); }
+details.fold > summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 600; }
+details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foldbody { padding: .25rem 0 .5rem; }
+.foldbody.plain, ul.plain.foldbody { padding-left: 1.25rem; }
+.fld .foldbody > .fld { margin-top: 1rem; }
+pre.cmdline { background: var(--sunk); border: 1px solid var(--rule); padding: .5rem .75rem; margin: 0 0 .5rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+pre.cmdline code { background: none; padding: 0; }
+.modal .box h3 { font: 600 1.25rem/1.75rem var(--font-read); }
+.gloss { max-width: 44rem; color: var(--muted); font-size: .875rem; line-height: 1.25rem; margin: 0 0 1.5rem; }
+.gloss b { color: var(--text); font-weight: 600; }
+.ch .ttl { border-bottom: 1px solid var(--border); border-radius: 2px 2px 0 0; text-overflow: ellipsis; }
+.ch .rn { display: block; font-size: .8125rem; line-height: 1rem; color: var(--muted); }
+.ch .ctitle { display: block; font: 600 1.125rem/1.5rem var(--font-read); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30rem; }
+.srcs { list-style: none; margin: .25rem 0 0; padding: 0; font: 400 .875rem/1.25rem var(--font-code); color: var(--muted); }
+.srcs li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.top .mod { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav button .sum { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.f .nm, .files .grp { overflow: hidden; text-overflow: ellipsis; }
+.matrix td:first-child { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.checks li { grid-template-columns: 9rem 1fr; }
+.costl { color: var(--muted); font-size: .875rem; line-height: 1.25rem; max-width: 30rem; }
+.costline { display: none; margin: 0 0 1rem; max-width: 36rem; }
+.more-btn { display: none; }
+.sec { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.toasts { bottom: calc(var(--foot, 6rem) + .5rem); }
+.cmds h3 { margin-top: 0; }
+@media (max-width: 40rem) {
+  .costl { display: none; }
+  .costline { display: block; }
+  .more-btn { display: inline-block; }
+  #bar { flex-wrap: nowrap; }
+  .sumtxt { display: none; }
+  .sec { display: none; position: absolute; left: 0; right: 0; bottom: 100%; padding: .75rem 1rem; background: var(--surface); border-top: 1px solid var(--border); }
+  .sec.open { display: flex; }
+  .toasts { bottom: calc(var(--foot, 6rem) + .5rem); }
+  .checks li { grid-template-columns: 1fr; gap: .125rem; }
+  .top .mod { max-width: 100%; }
+}

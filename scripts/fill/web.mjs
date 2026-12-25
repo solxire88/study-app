@@ -7,7 +7,7 @@ import path from "node:path";
 import http from "node:http";
 import crypto from "node:crypto";
 import * as C from "./core.mjs";
-import { newState, createFlow, checkForm, saveSetupForm, STEPS } from "./flow.mjs";
+import { newState, createFlow, checkForm, saveSetupForm, markProblem, COST_LINE, STEPS } from "./flow.mjs";
 
 const PAGE = path.join(import.meta.dirname, "web.html");
 // Fonts and the logo, served without the token (they are public files; the Host and Origin checks still apply).
@@ -22,17 +22,9 @@ const ASSETS = {
 };
 const NEED = { lesson: "lecture", quiz: "lecture", cards: "lecture", td: "td", tp: "tp", cheatsheet: "lecture" };
 
-// The terminal text is hard-wrapped. Join consecutive lines into paragraphs; the first line stays the title.
-function paragraphs(lines) {
-  const out = [lines[0]];
-  let cur = [];
-  for (const l of lines.slice(1)) {
-    if (l.trim()) cur.push(l.trim());
-    else if (cur.length) (out.push(cur.join(" ")), (cur = []));
-  }
-  if (cur.length) out.push(cur.join(" "));
-  return out;
-}
+// Page names for the Build table. The terminal keeps the short labels from core.mjs.
+const WEB_LABEL = { td: "Exercises (TD)", tp: "Lab (TP)", cheatsheet: "Cheatsheet" };
+const plural = C.plural;
 
 export async function startWeb({ port = 0, open = true } = {}) {
   if (!C.acquireLock()) {
@@ -48,6 +40,7 @@ export async function startWeb({ port = 0, open = true } = {}) {
   flow.refresh();
   flow.refreshInbox();
   go(flow.pickStep());
+  st.msg = flow.resumeNote();
   if (Object.values(st.taskState).some((v) => v === "failed")) st.msg = "Some tasks failed last time. Retry them from Build.";
 
   // ---------------------------------------------------------------- snapshot
@@ -67,25 +60,27 @@ export async function startWeb({ port = 0, open = true } = {}) {
     const agent = (fn) => () => flow.needAgent(fn);
     switch (st.step) {
       case 1:
-        if (files.length) return { label: plan ? "Sort again and update the plan" : "Sort files and make a plan", run: agent(flow.runIntake) };
+        if (files.length) return { agent: true, label: plan ? "Sort again and update the plan" : "Sort files and make a plan", run: agent(flow.runIntake) };
         return plan ? { label: "Continue to the plan", run: () => go(2) } : null;
-      case 2:
+      case 2: {
         if (!plan) return { label: "Back to files", run: () => go(1) };
         if (plan.status === "approved") return { label: "Continue to build", run: () => go(3) };
-        return plan.chapters.length ? { label: "Approve and continue", run: () => (C.setPlanStatus("approved"), flow.refresh(), (st.msg = "Plan approved."), go(3)) } : null;
+        const n = plan.gaps.length;
+        return plan.chapters.length ? { label: n ? `Approve and continue (${plural(n, "warning")})` : "Approve and continue", run: () => (C.setPlanStatus("approved"), flow.refresh(), (st.msg = "Plan approved."), go(3)) } : null;
+      }
       case 3:
         if (!st.status) return null;
         if (plan?.status !== "approved") return { label: "Review the plan first", run: () => go(2) };
         if (st.buildRunning) return st.paused ? { label: "Resume", run: () => (st.paused = false) } : { label: "Pause after this task", run: () => ((st.paused = true), (st.msg = "Pausing after the current task.")) };
-        if (bp.left > 0 || flow.unbuilt()) return { label: bp.done > 0 || Object.keys(st.taskState).length ? "Continue writing" : "Start writing", run: agent(() => flow.runBuild(false)) };
-        if (bp.failed.length || bp.skipped.length) return { label: `Retry ${bp.failed.length + bp.skipped.length} task(s)`, run: agent(() => flow.runBuild(true)) };
+        if (bp.left > 0 || flow.unbuilt()) return { agent: true, label: bp.done > 0 || Object.keys(st.taskState).length ? "Continue writing" : "Start writing", run: agent(() => flow.runBuild(false)) };
+        if (bp.failed.length || bp.skipped.length) return { agent: true, label: `Retry ${plural(bp.failed.length + bp.skipped.length, "task")}`, run: agent(() => flow.runBuild(true)) };
         return { label: "Check the work", run: () => go(4) };
       case 4:
         if (flow.busy()) return null;
-        if (st.review == null) return { label: "Run the review", run: agent(flow.runReview) };
-        return st.review.length ? { label: `Fix all ${st.review.length} problem(s)`, run: agent(() => flow.runFix(st.review, true)) } : { label: "Finish", run: () => go(5) };
+        if (st.review == null) return { agent: true, label: "Run the review", run: agent(flow.runReview) };
+        return st.review.length ? { agent: true, label: `Fix all ${plural(st.review.length, "problem")}`, run: agent(() => flow.runFix(st.review, true)) } : { label: "Finish", run: () => go(5) };
       case 5:
-        return { label: st.dev?.active ? "Stop the preview" : "Open the site", run: () => flow.toggleSite() };
+        return { label: st.dev?.active ? "Stop the preview" : "Start the preview", run: () => flow.toggleSite() };
       default:
         return null;
     }
@@ -99,26 +94,41 @@ export async function startWeb({ port = 0, open = true } = {}) {
     const settings = C.loadSettings() ?? {};
     const devUrl = st.dev?.active ? (st.dev.lines.join("\n").match(/http:\/\/localhost:\d+/) ?? [])[0] ?? "" : "";
     const p = primary();
+    const plan = st.plan && { ...st.plan, chapters: st.plan.chapters.map((c) => ({ ...c, files: st.step === 2 ? C.chapterFiles(c.slug) : [] })) };
+    const inPlan = new Set((st.plan?.chapters ?? []).map((c) => c.slug));
     return {
       step: st.step,
       steps: STEPS,
       stepsDone: STEPS.map((_, i) => flow.stepIsDone(i)),
       msg: st.msg,
+      problem: !!st.msg && st.msg === st.problemMsg,
+      auth: st.auth ? { name: C.AGENT_NAMES[st.auth.preset] ?? st.auth.bin, bin: st.auth.bin } : null,
+      costLine: COST_LINE,
       module: s?.module ?? "",
       sample: !!s?.sample,
       setupDone: flow.setupDone(),
       form: st.form,
       options: { widgets: C.WIDGETS, modelHints: C.MODEL_HINT, agents: Object.keys(C.PRESETS).map((k) => ({ name: k, installed: C.onPath(k), install: C.INSTALL[k] ?? "" })) },
-      agent: { preset: cfg.preset, model: cfg.model, template: cfg.template.replace("{prompt}", "<task>"), installed: C.onPath(C.agentBin()), consent: C.hasConsent() },
+      agent: { preset: cfg.preset, name: C.AGENT_NAMES[cfg.preset] ?? C.agentBin(), bin: C.agentBin(), install: C.INSTALL[cfg.preset] ?? "", model: cfg.model, template: cfg.template.replace("{prompt}", "<task>"), installed: C.onPath(C.agentBin()), consent: C.hasConsent() },
       savedSettings: { title: settings.title ?? "", lang: settings.lang ?? "en" },
       inbox: st.inbox.map((f) => ({ ...C.describeFile(f), ext: f.ext ?? "", kb: f.kb ?? 0, sample: (f.sample ?? "").slice(0, 200) })),
       unpackFailed: [...C.archiveFailed].map(([zip, reason]) => ({ zip, reason })),
-      plan: st.plan,
+      plan,
+      planEstimate: (() => {
+        const e = C.estimateBuild(C.planTasks(st.plan, st.status), st.durations);
+        return { pages: e.pieces, time: e.pieces ? C.humanTime(e.seconds) : "", guess: e.guess };
+      })(),
       planUndo: st.planUndo != null,
       review: st.review,
-      pieces: C.PIECES.map((k) => ({ key: k, label: C.LABELS[k] })),
-      chapters: (s?.chapters ?? []).map((ch) => ({ slug: ch.slug, title: ch.title || ch.slug, cells: Object.fromEntries(C.PIECES.map((k) => [k, cellState(ch, k)])) })),
+      pieces: C.PIECES.map((k) => ({ key: k, label: WEB_LABEL[k] ?? C.LABELS[k] })),
+      chapters: (s?.chapters ?? []).map((ch) => ({ slug: ch.slug, title: ch.title || ch.slug, inPlan: !st.plan || inPlan.has(ch.slug), cells: Object.fromEntries(C.PIECES.map((k) => [k, cellState(ch, k)])) })),
       exam: s && s.exam.sourceFolders > 0 ? (st.taskState.exam === "running" ? "writing" : s.exam.state === "filled" ? "done" : st.taskState.exam === "failed" ? "failed" : "waiting") : null,
+      preflight: C.preflight(),
+      estimate: (() => {
+        const e = C.estimateBuild(bp.tasks, st.durations);
+        const first = flow.firstChapter();
+        return { pieces: e.pieces, time: e.pieces ? C.humanTime(e.seconds) : "", guess: e.guess, first: first && { slug: first.slug, title: first.title, pieces: first.pieces, time: C.humanTime(first.seconds) } };
+      })(),
       progress: { done: bp.done, total: bp.total, left: bp.left, failed: bp.failed.length, skipped: bp.skipped.length },
       failed: bp.failed.slice(0, 3).map((f) => ({ title: f.title, what: C.WHAT[f.piece], log: C.tailLog(path.join(C.logDir, f.key.replace("/", "-") + ".log"), 5) })),
       eta: avg && bp.left ? Math.round(avg * bp.left) : 0,
@@ -129,8 +139,9 @@ export async function startWeb({ port = 0, open = true } = {}) {
       job: job ? { label: job.label, active: job.active, code: job.code, lines: job.lines.slice(-60) } : null,
       checks: st.checks,
       dev: { active: !!st.dev?.active, url: devUrl },
-      confirm: st.confirm ? { text: paragraphs(st.confirm.text) } : null,
+      confirm: st.confirm ? { title: st.confirm.text[0], paras: st.confirm.paras ?? st.confirm.text.slice(1).filter(Boolean), command: st.confirm.command ?? "" } : null,
       primary: p ? p.label : null,
+      primaryAgent: !!p?.agent,
     };
   }
   let timer = null;
@@ -149,14 +160,14 @@ export async function startWeb({ port = 0, open = true } = {}) {
   const fire = (fn) => {
     try {
       const r = fn();
-      if (r?.catch) r.catch((e) => ((st.msg = String(e.message ?? e)), broadcast()));
+      if (r?.catch) r.catch((e) => (markProblem(st, String(e.message ?? e)), broadcast()));
     } catch (e) {
-      st.msg = String(e.message ?? e);
+      markProblem(st, String(e.message ?? e));
     }
   };
   const planGuard = () => {
     if (st.plan?.status === "approved") {
-      st.msg = "The plan is approved. Reopen it to edit.";
+      markProblem(st, "The plan is approved. Reopen it to edit.");
       return false;
     }
     return true;
@@ -165,14 +176,19 @@ export async function startWeb({ port = 0, open = true } = {}) {
     go: (a) => go(Number(a.step)),
     primary: () => primary()?.run(),
     rescan: () => flow.refreshInbox(),
+    trial: (a) => {
+      const f = flow.firstChapter();
+      if (!f || String(a.only ?? "") !== f.slug) return void markProblem(st, "That chapter is not available for a trial.");
+      flow.needAgent(() => flow.runBuild(false, f.slug));
+    },
     setup: (a) => {
       const f = { title: String(a.form?.title ?? ""), lang: String(a.form?.lang ?? "en").trim(), accent: String(a.form?.accent ?? "").trim(), widgets: String(a.form?.widgets ?? "where useful"), agent: String(a.form?.agent ?? "claude"), model: String(a.form?.model ?? "").trim() };
-      if (!C.WIDGETS.includes(f.widgets) || !C.PRESETS[f.agent]) return void (st.msg = "Unknown option in the form.");
+      if (!C.WIDGETS.includes(f.widgets) || !C.PRESETS[f.agent]) return void markProblem(st, "Unknown option in the form.");
       const bad = checkForm(f);
-      if (bad) return void (st.msg = bad);
-      if (st.status?.sample && a.confirmReset !== true) return void (st.msg = 'Type "reset" to confirm deleting the sample module.');
+      if (bad) return void markProblem(st, bad);
+      if (st.status?.sample && a.confirmReset !== true) return void markProblem(st, 'Type "reset" to confirm replacing the example course.');
       const err = saveSetupForm(f);
-      if (err) return void (st.msg = err);
+      if (err) return void markProblem(st, err);
       st.form = null;
       flow.refresh();
       flow.refreshInbox();
@@ -226,6 +242,12 @@ export async function startWeb({ port = 0, open = true } = {}) {
     skip: () => st.buildRunning && ((st.skipCurrent = true), C.killJob(st.job, "skipped by you")),
     stopjob: () => C.killJob(st.job, "stopped by you"),
     review: () => flow.needAgent(flow.runReview),
+    // After a sign-in problem: run the same agent task again.
+    tryagain: () => {
+      const again = st.retry;
+      st.auth = null;
+      if (again) flow.needAgent(again);
+    },
     fix: (a) => {
       const items = a.all ? st.review : (a.indices ?? []).map((i) => st.review?.[i]).filter(Boolean);
       if (!items?.length) return;
@@ -278,7 +300,7 @@ export async function startWeb({ port = 0, open = true } = {}) {
     let target = path.resolve(base, ...parts);
     if (!target.startsWith(base + path.sep)) return null;
     for (let i = 2; fs.existsSync(target); i++) target = path.resolve(base, ...parts.slice(0, -1), parts.at(-1).replace(/(\.[^.]*)?$/, ` (${i})$1`));
-    return target;
+    return { target, saved: path.basename(target), asked: parts.at(-1) };
   }
 
   // ---------------------------------------------------------------- http
@@ -323,15 +345,16 @@ export async function startWeb({ port = 0, open = true } = {}) {
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/upload") {
-      const target = uploadTarget(url.searchParams.get("name") ?? "");
-      if (!target) return json(res, 400, { error: "bad file name" });
+      const up = uploadTarget(url.searchParams.get("name") ?? "");
+      if (!up) return json(res, 400, { error: "bad file name" });
+      const { target } = up;
       fs.mkdirSync(path.dirname(target), { recursive: true });
       const out = fs.createWriteStream(target);
       req.pipe(out);
       out.on("finish", () => {
         flow.refreshInbox();
         broadcast();
-        json(res, 200, { ok: true });
+        json(res, 200, { ok: true, saved: up.saved, renamed: up.saved !== up.asked });
       });
       out.on("error", (e) => json(res, 500, { error: e.message }));
       req.on("aborted", () => out.destroy());

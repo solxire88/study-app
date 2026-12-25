@@ -3,6 +3,10 @@ import fs from "node:fs";
 const p = process.argv[2] ?? "";
 console.log("fake agent:", p.split("Task:")[1]?.slice(0, 60).replace(/\n/g, " ") ?? "?");
 const w = (f, s) => fs.writeFileSync(f, s);
+if (p.includes("sort the course files") && fs.existsSync(".fake-auth")) {
+  console.error("Error: not logged in. Please log in first.");
+  process.exit(1);
+}
 if (p.includes("sort the course files")) {
   fs.mkdirSync("sources/chapter1/lecture", { recursive: true });
   for (const f of fs.readdirSync("sources/inbox")) if (!f.startsWith(".")) fs.renameSync(`sources/inbox/${f}`, `sources/chapter1/lecture/${f}`);

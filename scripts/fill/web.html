@@ -12,7 +12,8 @@
 <div class="page">
   <nav class="side" aria-label="Steps"><div class="stepwrap" id="stepwrap"><ol id="steps"></ol><i id="slash" aria-hidden="true"></i></div></nav>
   <div class="col">
-    <header class="top"><img src="/assets/lockup.svg" alt="Sílabo" width="162" height="32"><span class="mod" id="mod"></span><span class="grow"></span><span id="conn" class="conn" role="status">Connecting</span><button class="btn link sm" data-do="help" id="helpbtn" aria-label="Keyboard help">Keys <span class="kbd">?</span></button></header>
+    <header class="top"><img src="/assets/lockup.svg" alt="Sílabo" width="162" height="32"><span class="mod" id="mod"></span><span class="grow"></span><span id="conn" class="conn" role="status">Connecting</span><button class="btn link sm" data-do="help" id="helpbtn" aria-keyshortcuts="?" aria-expanded="false">Keyboard help <span class="kbd">?</span></button></header>
+    <div id="banner" role="alert"></div>
     <main><div id="app"><p class="muted">Connecting to the local server.</p></div></main>
   </div>
 </div>
@@ -22,7 +23,7 @@
     <div class="row" id="bar"></div>
   </div></div>
 </footer>
-<aside class="drawer" id="drawer" aria-label="Agent details"><header><h3 id="dtitle">Agent details</h3><button class="btn sm" id="dclose">Close</button></header><pre id="logpre" tabindex="0"></pre></aside>
+<aside class="drawer" id="drawer" aria-label="Agent log"><header><h3 id="dtitle">Agent log</h3><button class="btn sm" id="dclose">Close</button></header><pre id="logpre" tabindex="0"></pre></aside>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <div id="modal"></div>
 <input type="file" id="pickFiles" multiple class="sr" tabindex="-1" aria-hidden="true">

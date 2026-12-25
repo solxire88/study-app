@@ -26,6 +26,7 @@ export const readJson = (f) => {
 };
 export const stripAnsi = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r/g, "");
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // ------------------------------------------------------------------------------------------
 // Agent command. `{prompt}` becomes ONE argument (no shell). Only the claude preset was tested.
@@ -44,9 +45,89 @@ export const INSTALL = {
   copilot: "npm install -g @github/copilot",
 };
 // Flag that picks the model, per agent. Empty model = the agent's own default. Not used with a custom command.
+export const AGENT_NAMES = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI", opencode: "OpenCode", copilot: "GitHub Copilot CLI" };
 export const MODEL_FLAG = { claude: "--model", codex: "-m", gemini: "-m", opencode: "-m", copilot: "--model" };
 export const MODEL_HINT = { claude: "e.g. opus, sonnet or claude-sonnet-5-5", codex: "e.g. gpt-5-codex", gemini: "e.g. gemini-2.5-pro", opencode: "provider/model, e.g. anthropic/claude-sonnet-5-5", copilot: "e.g. claude-sonnet-4.5" };
 export const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:\/@\[\]-]{0,79}$/;
+// ------------------------------------------------------------------------------------------
+// First-run checks. Each row: { id, label, ok, detail, fix }. Nothing here changes any file.
+export function preflight() {
+  const rows = [];
+  const major = Number(process.versions.node.split(".")[0]);
+  rows.push({ id: "node", label: "Node.js 20 or newer", ok: major >= 20, detail: `You have ${process.versions.node}.`, fix: "Install Node 20 or newer from nodejs.org, then run this again." });
+  rows.push({ id: "deps", label: "Project packages installed", ok: fs.existsSync(path.join(root, "node_modules", "next")), detail: fs.existsSync(path.join(root, "node_modules", "next")) ? "Found." : "node_modules is " + (fs.existsSync(path.join(root, "node_modules")) ? "incomplete." : "missing."), fix: "npm install" });
+  const writable = ["sources", "content"].every((d) => {
+    try {
+      fs.accessSync(path.join(root, d), fs.constants.W_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  rows.push({ id: "write", label: "Folders sources and content are writable", ok: writable, detail: writable ? "Found." : "The agent and the inbox need to write there.", fix: "Check the folder permissions of this clone." });
+  const cfg = agentConfig();
+  const bin = tokenize(cfg.template)[0];
+  const found = onPath(bin);
+  rows.push({ id: "agent", label: `Coding agent "${bin}"`, ok: found, word: found ? "Found, sign-in not checked" : "Not found", detail: found ? "Not checked here. If a run fails right away, sign in once in a terminal." : `"${bin}" is not on your PATH.`, fix: INSTALL[cfg.preset] ?? "See the agent's own install docs." });
+  return rows;
+}
+
+// Rough time for the pieces still to write. Real timings from earlier runs win over the guess.
+const PIECE_SECS = { lesson: 600, quiz: 240, cards: 180, td: 420, tp: 420, cheatsheet: 240, exam: 600 };
+export function estimateBuild(tasks, durations = []) {
+  const todo = tasks.filter((x) => x.applicable && !x.filled);
+  const measured = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+  const seconds = todo.reduce((a, x) => a + (measured || PIECE_SECS[x.piece] || 300), 0);
+  return { pieces: todo.length, seconds: Math.round(seconds), guess: !measured };
+}
+// Tasks for the plan as it stands, before any chapter exists, so the estimate can show on the Plan screen.
+export function planTasks(plan, status) {
+  const tasks = [];
+  for (const c of plan?.chapters ?? []) {
+    const have = status?.chapters.find((x) => x.slug === c.slug);
+    for (const piece of PIECES) {
+      const need = NEEDS[piece] === "lecture" ? c.lecture : NEEDS[piece] === "td" ? c.td : c.tp;
+      if (need) tasks.push({ piece, applicable: true, filled: have?.pieces[piece]?.state === "filled" });
+    }
+  }
+  if ((plan?.chapters ?? []).some((c) => c.examEligible)) tasks.push({ piece: "exam", applicable: true, filled: status?.exam?.state === "filled" });
+  return tasks;
+}
+// Files the agent filed under sources/<slug>/, as paths relative to that folder.
+export function chapterFiles(slug, limit = 80) {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return [];
+  const base = path.join(root, "sources", slug);
+  const out = [];
+  const walk = (dir, rel) => {
+    let names = [];
+    try {
+      names = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    } catch {
+      return;
+    }
+    for (const e of names) {
+      if (out.length >= limit) return;
+      if (e.name.startsWith(".")) continue;
+      if (e.isDirectory()) walk(path.join(dir, e.name), rel + e.name + "/");
+      else if (e.isFile()) out.push(rel + e.name);
+    }
+  };
+  walk(base, "");
+  return out;
+}
+// Does a failed agent run look like a sign-in problem? `quick` also counts a failure within a few seconds.
+const AUTH_RE = /not logged in|log ?in\b|sign(ed)?[ -]?in|authenticat|unauthori[sz]ed|\b401\b|api key|credentials/i;
+export function looksUnsigned(job, quick = false) {
+  if (!job || job.active || job.code === 0) return false;
+  const text = job.lines.slice(-40).join("\n");
+  if (/could not start/i.test(text)) return false;
+  if (AUTH_RE.test(text)) return true;
+  return quick && (job.ended ?? Date.now()) - job.started < 8000 && !/\[(stopped|timed)/.test(text);
+}
+export function humanTime(sec) {
+  const m = Math.max(1, Math.round(sec / 60));
+  return m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} h`;
+}
 export const WIDGETS = ["where useful", "every exercise", "none"];
 
 export function tokenize(cmd) {
@@ -409,6 +490,7 @@ export function startJob(label, argv, { logName, timeoutMin, shell } = {}) {
       if (killer) clearTimeout(killer);
       if (buf) job.lines.push(buf);
       job.active = false;
+      job.ended = Date.now();
       job.code = code ?? -1;
       log.end();
       onChange();
