@@ -10,6 +10,16 @@ import * as C from "./core.mjs";
 import { newState, createFlow, checkForm, saveSetupForm, STEPS } from "./flow.mjs";
 
 const PAGE = path.join(import.meta.dirname, "web.html");
+// Fonts and the logo, served without the token (they are public files; the Host and Origin checks still apply).
+const ASSETS = {
+  "Literata-VF.woff2": "font/woff2",
+  "AtkinsonHyperlegibleNext-VF.woff2": "font/woff2",
+  "AtkinsonHyperlegibleMono-VF.woff2": "font/woff2",
+  "web.css": "text/css; charset=utf-8",
+  "web.js": "text/javascript; charset=utf-8",
+  "lockup.svg": "image/svg+xml",
+  "favicon.svg": "image/svg+xml",
+};
 const NEED = { lesson: "lecture", quiz: "lecture", cards: "lecture", td: "td", tp: "tp", cheatsheet: "lecture" };
 
 // The terminal text is hard-wrapped. Join consecutive lines into paragraphs; the first line stays the title.
@@ -101,9 +111,10 @@ export async function startWeb({ port = 0, open = true } = {}) {
       options: { widgets: C.WIDGETS, agents: Object.keys(C.PRESETS).map((k) => ({ name: k, installed: C.onPath(k), install: C.INSTALL[k] ?? "" })) },
       agent: { preset: cfg.preset, template: cfg.template.replace("{prompt}", "<task>"), installed: C.onPath(C.agentBin()), consent: C.hasConsent() },
       savedSettings: { title: settings.title ?? "", lang: settings.lang ?? "en" },
-      inbox: st.inbox.map((f) => ({ ...C.describeFile(f), sample: (f.sample ?? "").slice(0, 200) })),
+      inbox: st.inbox.map((f) => ({ ...C.describeFile(f), ext: f.ext ?? "", kb: f.kb ?? 0, sample: (f.sample ?? "").slice(0, 200) })),
       unpackFailed: [...C.archiveFailed].map(([zip, reason]) => ({ zip, reason })),
       plan: st.plan,
+      planUndo: st.planUndo != null,
       review: st.review,
       pieces: C.PIECES.map((k) => ({ key: k, label: C.LABELS[k] })),
       chapters: (s?.chapters ?? []).map((ch) => ({ slug: ch.slug, title: ch.title || ch.slug, cells: Object.fromEntries(C.PIECES.map((k) => [k, cellState(ch, k)])) })),
@@ -171,13 +182,43 @@ export async function startWeb({ port = 0, open = true } = {}) {
     plan: (a) => {
       const slug = String(a.slug ?? "");
       const ch = st.plan?.chapters.find((c) => c.slug === slug);
+      if (a.op === "undo") {
+        if (st.planUndo == null) return;
+        fs.writeFileSync(C.planFile, st.planUndo);
+        st.planUndo = null;
+        return flow.refresh();
+      }
       if (a.op === "approve") return C.setPlanStatus("approved"), flow.refresh();
       if (a.op === "reopen") return C.setPlanStatus("draft"), flow.refresh();
       if (!ch || !planGuard()) return;
-      if (a.op === "rename" && String(a.title ?? "").trim()) C.editPlanRow(slug, ({ cells, head }) => ((cells[head.indexOf("title")] = String(a.title).replace(/[|\n]/g, " ").trim()), cells));
+      st.planUndo = fs.readFileSync(C.planFile, "utf8");
+      if (a.op === "move") movePlanRow(slug, a.dir === "up" ? -1 : 1);
+      else if (a.op === "rename" && String(a.title ?? "").trim()) C.editPlanRow(slug, ({ cells, head }) => ((cells[head.indexOf("title")] = String(a.title).replace(/[|\n]/g, " ").trim()), cells));
       else if (a.op === "exam") C.editPlanRow(slug, ({ cells, head }) => ((cells[head.indexOf("exameligible")] = ch.examEligible ? "no" : "yes"), cells));
       else if (a.op === "drop") C.editPlanRow(slug, () => null);
       flow.refresh();
+    },
+    // Remove an inbox file by moving it to sources/inbox/.trash, so Undo can bring it back.
+    removefile: (a) => {
+      const src = inboxFile(String(a.file ?? ""));
+      if (!src) return;
+      const rel = path.relative(path.resolve(C.inboxDir), src);
+      const dest = path.resolve(C.inboxDir, ".trash", String(Date.now()), rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.renameSync(src, dest);
+      (st.trash ??= {})[rel] = dest;
+      flow.refreshInbox();
+    },
+    restorefile: (a) => {
+      const rel = String(a.file ?? "");
+      const from = st.trash?.[rel];
+      if (!from || !fs.existsSync(from)) return;
+      let dest = path.resolve(C.inboxDir, rel);
+      for (let i = 2; fs.existsSync(dest); i++) dest = path.resolve(C.inboxDir, rel.replace(/(\.[^./]*)?$/, ` (${i})$1`));
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.renameSync(from, dest);
+      delete st.trash[rel];
+      flow.refreshInbox();
     },
     pause: () => (st.paused = true),
     resume: () => (st.paused = false),
@@ -190,7 +231,7 @@ export async function startWeb({ port = 0, open = true } = {}) {
       if (!items?.length) return;
       flow.needAgent(() => flow.runFix(items, !!a.all));
     },
-    check: (a) => ["validate", "build"].includes(a.name) && flow.runCheck(a.name),
+    check: (a) => ["validate", "build"].includes(a.which) && flow.runCheck(a.which),
     site: () => flow.toggleSite(),
     confirm: (a) => {
       const c = st.confirm;
@@ -200,6 +241,34 @@ export async function startWeb({ port = 0, open = true } = {}) {
       else st.msg = "Cancelled.";
     },
   };
+
+  // An existing file inside the inbox (never the trash), or null.
+  function inboxFile(rel) {
+    const parts = rel.split(/[\\/]+/).filter(Boolean);
+    if (!parts.length || parts.some((x) => x === ".." || x.startsWith("."))) return null;
+    const base = path.resolve(C.inboxDir);
+    const f = path.resolve(base, ...parts);
+    return f.startsWith(base + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile() ? f : null;
+  }
+  // Swap one chapter row of the plan table with its neighbour. Chapter order is row order.
+  function movePlanRow(slug, d) {
+    const lines = fs.readFileSync(C.planFile, "utf8").split("\n");
+    const idx = [];
+    let inCh = false, head = null;
+    lines.forEach((line, i) => {
+      if (/^##\s/.test(line)) { inCh = /^##\s*chapters/i.test(line); head = null; }
+      if (!inCh || !line.trim().startsWith("|")) return;
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (/^[-: ]+$/.test(cells.join(""))) return;
+      if (!head) head = cells.map((c) => c.toLowerCase());
+      else idx.push([i, cells[head.indexOf("slug")]?.replace(/`/g, "")]);
+    });
+    const at = idx.findIndex(([, s]) => s === slug);
+    const to = at + d;
+    if (at < 0 || to < 0 || to >= idx.length) return;
+    [lines[idx[at][0]], lines[idx[to][0]]] = [lines[idx[to][0]], lines[idx[at][0]]];
+    fs.writeFileSync(C.planFile, lines.join("\n"));
+  }
 
   // Save one uploaded file into the inbox. rel may hold folders (a dropped folder); it can never leave the inbox.
   function uploadTarget(rel) {
@@ -230,13 +299,19 @@ export async function startWeb({ port = 0, open = true } = {}) {
       res.writeHead(204);
       return res.end();
     }
+    if (req.method === "GET" && url.pathname.startsWith("/assets/")) {
+      const name = url.pathname.slice(8);
+      if (!Object.hasOwn(ASSETS, name)) return json(res, 404, { error: "not found" });
+      res.writeHead(200, { "content-type": ASSETS[name], "cache-control": /^(text)\//.test(ASSETS[name]) ? "no-cache" : "max-age=3600" });
+      return res.end(fs.readFileSync(path.join(import.meta.dirname, "assets", name)));
+    }
     const given = req.headers["x-fill-token"] ?? url.searchParams.get("t");
     if (given !== token) {
       res.writeHead(403, { "content-type": "text/plain" });
       return res.end("Open the link printed in your terminal. It carries a one-time token.");
     }
     if (req.method === "GET" && url.pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'" });
       return res.end(fs.readFileSync(PAGE));
     }
     if (req.method === "GET" && url.pathname === "/api/state") return json(res, 200, snapshot());
@@ -313,7 +388,7 @@ export async function startWeb({ port = 0, open = true } = {}) {
   });
 
   const link = `http://127.0.0.1:${actualPort}/?t=${token}`;
-  console.log("Fill module, in your browser:\n\n  " + link + "\n\nPress Ctrl+C here to stop. Finished work is kept.");
+  console.log("Sílabo, fill your module in the browser:\n\n  " + link + "\n\nPress Ctrl+C here to stop. Finished work is kept.");
   if (open) flow.openUrl(link);
   return { link, server, st, quit };
 }

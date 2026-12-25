@@ -1,4 +1,4 @@
-# Study app template
+# Sílabo
 
 <p align="center">
   <img src="docs/banner.png" alt="Your course, turned into a study site. Five steps per chapter: read the lesson, check with a quiz, work the exercises, revise the formulas, sit the exam. Plus interactive widgets, light, dark and phone layouts, static offline output, and a rulebook for AI conversion of slides and PDFs.">
@@ -9,7 +9,7 @@
 [![Static export](https://img.shields.io/badge/output-static%20HTML-3d5af1)](#deploy-to-vercel-later-reference-only)
 [![Offline](https://img.shields.io/badge/works-offline-3d5af1)](#interactive-widgets)
 
-**[Use this template](https://github.com/solxire88/study-app/generate)** to start a study site for your
+**[Use Sílabo as a template](https://github.com/solxire88/silabo/generate)** to start a study site for your
 next module.
 
 Turn any university module into a clean, offline study site: lessons with live math, quizzes with
@@ -121,7 +121,7 @@ Logs go to `.fill-logs/`. It never commits, pushes or deploys. `npm run test:fil
 and a browser-API test with a fake agent (needs Python 3).
 
 The browser version has the same six steps and the same safeguards, and adds drag and drop of files, zips and whole
-folders, a plan table you edit in place, and a log panel. It is a small local server, separate from the study app,
+folders, a plan table you edit in place, and a log panel. It is a small local server, separate from the study site,
 so nothing in it can be deployed with your site. It listens on `127.0.0.1` only and every request needs the random
 token in the link it prints, so no other web page can start the agent. `npm run web -- --no-open` skips opening the
 browser, `-- --port 4000` picks a port. Stop it with Ctrl+C.

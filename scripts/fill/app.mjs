@@ -1,8 +1,8 @@
-// `npm run fill`: a guided terminal flow that fills a study-app module with a coding agent.
+// `npm run fill`: a guided terminal flow that fills a Sílabo module with a coding agent.
 // Steps: Setup, Files, Plan, Build, Review, Done. Enter always does the highlighted next action.
 import path from "node:path";
 import * as C from "./core.mjs";
-import { S, t, L, ok, bad, warn, dim, bold, paint, rule, bar, wrap, mmss, makeDecoder } from "./term.mjs";
+import { S, t, L, ok, bad, warn, dim, bold, accent, paint, rule, bar, wrap, mmss, makeDecoder } from "./term.mjs";
 import { newState, createFlow, checkForm, saveSetupForm, STEPS } from "./flow.mjs";
 
 const FIELDS = ["title", "lang", "accent", "widgets", "agent"];
@@ -301,7 +301,7 @@ function render() {
   const h = process.stdout.rows || 24;
   const scr = SCREENS[st.step]();
   const out = [];
-  out.push(paint([bold(" Fill module  "), dim(st.status?.module ?? "")], w));
+  out.push(paint([bold(" S"), accent("í"), bold("labo"), dim("  Fill module  "), t(st.status?.module ?? "")], w));
   if (w >= 78) {
     const segs = [t(" ")];
     STEPS.forEach((name, i) => {

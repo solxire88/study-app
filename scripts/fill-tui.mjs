@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage: npm run fill [-- --plan]     terminal wizard
 //        npm run web  (or npm start)   the same flow in the browser; add -- --no-open or -- --port 4000 if needed
-// Guided terminal flow that fills a study-app module with a coding agent: Setup, Files, Plan, Build, Review, Done.
+// Guided terminal flow that fills a Sílabo module with a coding agent: Setup, Files, Plan, Build, Review, Done.
 // Enter always runs the highlighted next action. Zero dependencies (plain ANSI). Code lives in scripts/fill/.
 //
 // The tool writes no course content itself. It runs an agent CLI headless, one task at a time, and judges each

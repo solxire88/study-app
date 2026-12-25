@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="Sílabo">
+  <title>Sílabo</title>
+  <style>.p{fill:#19242E}.s{fill:#FFFFFF}.a{fill:#F599B9}@media (prefers-color-scheme:dark){.p{fill:#E5EBE8}.s{fill:#141E1B}.a{fill:#9D215A}}</style>
+  <path class="p" d="M0 0H16V16H7.75V8.25H5.25V16H0Z"/>
+  <path class="s" d="M5 8H8V16H5Z"/>
+  <path class="a" d="M5 6H8L11 2H8Z"/>
+</svg>

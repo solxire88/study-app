@@ -1,6 +1,6 @@
-# Study app: rulebook
+# Sílabo: rulebook
 
-This repo is a reusable study-app template. Each clone holds **one university module**.
+This repo is Sílabo, a reusable study-site template. Each clone holds **one university module**.
 Filling a module means writing files in `/content`, and sometimes adding a widget in
 `/components/interactive`. Nothing else.
 

@@ -9,6 +9,7 @@ export const S = {
   green: c("\x1b[32m"),
   yellow: c("\x1b[33m"),
   blue: c("\x1b[34m"),
+  accent: c("\x1b[1;35m"),
   rst: "\x1b[0m",
 };
 export const t = (text, style = "") => ({ text, style });
@@ -18,6 +19,7 @@ export const bad = (s) => t(s, S.red);
 export const warn = (s) => t(s, S.yellow);
 export const dim = (s) => t(s, S.dim);
 export const bold = (s) => t(s, S.bold);
+export const accent = (s) => t(s, S.accent);
 
 // A line is an array of {text, style}. Paint truncates by plain length, so no ANSI is ever measured.
 export function paint(segs, w) {

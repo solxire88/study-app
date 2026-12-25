@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repo is a study-app template. Each clone holds one university module.
+This repo is Sílabo, a study-site template. Each clone holds one university module.
 
 Any coding agent (Codex, Cursor, Gemini CLI, Copilot, Claude Code, ...) must:
 
