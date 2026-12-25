@@ -18,7 +18,11 @@
     "init": "node scripts/init.mjs",
     "status": "node scripts/status.mjs",
     "inbox": "node scripts/inbox.mjs",
-    "parallel": "node scripts/parallel.mjs"
+    "parallel": "node scripts/parallel.mjs",
+    "fill": "node scripts/fill-tui.mjs",
+    "web": "node scripts/fill-tui.mjs --web",
+    "start": "node scripts/fill-tui.mjs --web",
+    "test:fill": "python3 scripts/fill/test/run.py"
   },
   "dependencies": {
     "@codesandbox/sandpack-react": "^2.20.0",

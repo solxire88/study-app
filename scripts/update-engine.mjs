@@ -20,6 +20,8 @@ const TEMPLATE_FILES = [
   "components.json",
   ".gitignore",
   "CLAUDE.md",
+  "AGENTS.md",
+  "PIPELINE.md",
   "README.md",
   "components/interactive/builtin.ts",
 ];

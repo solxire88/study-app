@@ -296,6 +296,9 @@ Order per chapter: lesson first, then quiz, cards, TD, TP and cheatsheet (they r
 Each skill starts with a "Module settings" block: edit it in a clone to match the course (folders, language,
 lab format). Keep the method below it. Agents never edit the locked zones, deploy, commit or push.
 
+Other coding agents: `AGENTS.md` points here, and `PIPELINE.md` is the `/fill-module` pipeline without
+Claude Code features (no slash command, subagents or `AskUserQuestion`). The skills are plain Markdown.
+
 ## 6. Commands
 
 ```bash
@@ -310,8 +313,10 @@ npm run reset-content "Module title" [lang]   # new clone only: deletes all cont
 npm run update-engine [remote] [branch]       # pull template-owned files from the template repo
 npm run update-helpers [remote] [branch]      # pull newer AI skills, agents, commands (.claude/) from the template
 npm run init                                  # new clone: title, language, accent, .claude/module.settings.json, sources/inbox
+npm run fill [-- --plan]                      # terminal wizard that runs the fill pipeline with any agent CLI
+npm run web                                   # the same wizard in the browser, local server only (npm start is an alias)
 npm run status [-- --json]                    # what is filled per chapter
-npm run inbox                                 # list sources/inbox files with a text sample
+npm run inbox                                 # unpack zips in sources/inbox (--no-extract to skip), list files with a text sample
 npm run parallel -- prepare|collect|clean     # side-by-side chapter filling in .parallel/ (see study-app-module)
 ```
 

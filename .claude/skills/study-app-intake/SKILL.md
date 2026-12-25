@@ -21,6 +21,9 @@ description: Use when course files were dropped in sources/inbox/ and need sorti
 1. Run `npm run inbox`. It lists every file with type, size, page count and the first lines of text. For a
    file with no text layer (scan, photo, handwritten), open it as an image and read it. Never classify from
    the file name alone: names are often wrong, but they are a good tie-breaker.
+   Zip files in the inbox are already unpacked into folders of the same name (the zip itself moves to
+   `sources/inbox/.archives/`). Classify the files inside those folders. A zip left inside means it was nested
+   deeper or failed to unpack: unzip it yourself if it holds course files, keep it zipped if it is a dataset.
 2. **Classify each file** by content:
 
    | Class | Signs |

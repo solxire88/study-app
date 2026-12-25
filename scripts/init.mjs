@@ -91,6 +91,7 @@ const settings = {
   pieces: existing.pieces ?? ["lesson", "quiz", "cards", "td", "tp", "cheatsheet", "exam"],
   parallel: existing.parallel ?? false,
   notes: existing.notes ?? "",
+  ...(existing.agent ? { agent: existing.agent } : {}),
 };
 fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
 fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2) + "\n");

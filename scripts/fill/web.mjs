@@ -1,0 +1,319 @@
+// `npm run web`: the same guided flow as `npm run fill`, in the browser.
+// A small local server (zero dependencies) that serves one page and a JSON API. It listens on 127.0.0.1 only,
+// and every request needs a random token that is printed in the URL, so no other web page can drive it.
+// It never commits, pushes or deploys. Close it with Ctrl+C in the terminal.
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import crypto from "node:crypto";
+import * as C from "./core.mjs";
+import { newState, createFlow, checkForm, saveSetupForm, STEPS } from "./flow.mjs";
+
+const PAGE = path.join(import.meta.dirname, "web.html");
+const NEED = { lesson: "lecture", quiz: "lecture", cards: "lecture", td: "td", tp: "tp", cheatsheet: "lecture" };
+
+// The terminal text is hard-wrapped. Join consecutive lines into paragraphs; the first line stays the title.
+function paragraphs(lines) {
+  const out = [lines[0]];
+  let cur = [];
+  for (const l of lines.slice(1)) {
+    if (l.trim()) cur.push(l.trim());
+    else if (cur.length) (out.push(cur.join(" ")), (cur = []));
+  }
+  if (cur.length) out.push(cur.join(" "));
+  return out;
+}
+
+export async function startWeb({ port = 0, open = true } = {}) {
+  if (!C.acquireLock()) {
+    console.error("Another `npm run fill` or `npm run web` is already running in this folder. Close it first.");
+    process.exit(1);
+  }
+  const st = newState();
+  const go = (i) => (st.step = Math.max(0, Math.min(STEPS.length - 1, i)));
+  const flow = createFlow(st, { go, web: true });
+  const token = crypto.randomBytes(16).toString("hex");
+  const clients = new Set();
+
+  flow.refresh();
+  flow.refreshInbox();
+  go(flow.pickStep());
+  if (Object.values(st.taskState).some((v) => v === "failed")) st.msg = "Some tasks failed last time. Retry them from Build.";
+
+  // ---------------------------------------------------------------- snapshot
+  function cellState(ch, piece) {
+    const ts = st.taskState[`${ch.slug}/${piece}`];
+    const p = ch.pieces[piece];
+    if (ts === "running") return "writing";
+    if (p.state === "filled") return "done";
+    if (ts === "failed") return "failed";
+    if (ts === "skipped") return "skipped";
+    return ch.sources[NEED[piece]] > 0 ? "waiting" : "none";
+  }
+  function primary() {
+    const bp = flow.buildProgress();
+    const plan = st.plan;
+    const files = st.inbox;
+    const agent = (fn) => () => flow.needAgent(fn);
+    switch (st.step) {
+      case 1:
+        if (files.length) return { label: plan ? "Sort again and update the plan" : "Sort files and make a plan", run: agent(flow.runIntake) };
+        return plan ? { label: "Continue to the plan", run: () => go(2) } : null;
+      case 2:
+        if (!plan) return { label: "Back to files", run: () => go(1) };
+        if (plan.status === "approved") return { label: "Continue to build", run: () => go(3) };
+        return plan.chapters.length ? { label: "Approve and continue", run: () => (C.setPlanStatus("approved"), flow.refresh(), (st.msg = "Plan approved."), go(3)) } : null;
+      case 3:
+        if (!st.status) return null;
+        if (plan?.status !== "approved") return { label: "Review the plan first", run: () => go(2) };
+        if (st.buildRunning) return st.paused ? { label: "Resume", run: () => (st.paused = false) } : { label: "Pause after this task", run: () => ((st.paused = true), (st.msg = "Pausing after the current task.")) };
+        if (bp.left > 0 || flow.unbuilt()) return { label: bp.done > 0 || Object.keys(st.taskState).length ? "Continue writing" : "Start writing", run: agent(() => flow.runBuild(false)) };
+        if (bp.failed.length || bp.skipped.length) return { label: `Retry ${bp.failed.length + bp.skipped.length} task(s)`, run: agent(() => flow.runBuild(true)) };
+        return { label: "Check the work", run: () => go(4) };
+      case 4:
+        if (flow.busy()) return null;
+        if (st.review == null) return { label: "Run the review", run: agent(flow.runReview) };
+        return st.review.length ? { label: `Fix all ${st.review.length} problem(s)`, run: agent(() => flow.runFix(st.review, true)) } : { label: "Finish", run: () => go(5) };
+      case 5:
+        return { label: st.dev?.active ? "Stop the preview" : "Open the site", run: () => flow.toggleSite() };
+      default:
+        return null;
+    }
+  }
+  function snapshot() {
+    const bp = flow.buildProgress();
+    const s = st.status;
+    const avg = st.durations.length ? st.durations.reduce((a, b) => a + b, 0) / st.durations.length : 0;
+    const job = st.job;
+    const cfg = C.agentConfig();
+    const settings = C.loadSettings() ?? {};
+    const devUrl = st.dev?.active ? (st.dev.lines.join("\n").match(/http:\/\/localhost:\d+/) ?? [])[0] ?? "" : "";
+    const p = primary();
+    return {
+      step: st.step,
+      steps: STEPS,
+      stepsDone: STEPS.map((_, i) => flow.stepIsDone(i)),
+      msg: st.msg,
+      module: s?.module ?? "",
+      sample: !!s?.sample,
+      setupDone: flow.setupDone(),
+      form: st.form,
+      options: { widgets: C.WIDGETS, agents: Object.keys(C.PRESETS).map((k) => ({ name: k, installed: C.onPath(k), install: C.INSTALL[k] ?? "" })) },
+      agent: { preset: cfg.preset, template: cfg.template.replace("{prompt}", "<task>"), installed: C.onPath(C.agentBin()), consent: C.hasConsent() },
+      savedSettings: { title: settings.title ?? "", lang: settings.lang ?? "en" },
+      inbox: st.inbox.map((f) => ({ ...C.describeFile(f), sample: (f.sample ?? "").slice(0, 200) })),
+      unpackFailed: [...C.archiveFailed].map(([zip, reason]) => ({ zip, reason })),
+      plan: st.plan,
+      review: st.review,
+      pieces: C.PIECES.map((k) => ({ key: k, label: C.LABELS[k] })),
+      chapters: (s?.chapters ?? []).map((ch) => ({ slug: ch.slug, title: ch.title || ch.slug, cells: Object.fromEntries(C.PIECES.map((k) => [k, cellState(ch, k)])) })),
+      exam: s && s.exam.sourceFolders > 0 ? (st.taskState.exam === "running" ? "writing" : s.exam.state === "filled" ? "done" : st.taskState.exam === "failed" ? "failed" : "waiting") : null,
+      progress: { done: bp.done, total: bp.total, left: bp.left, failed: bp.failed.length, skipped: bp.skipped.length },
+      failed: bp.failed.slice(0, 3).map((f) => ({ title: f.title, what: C.WHAT[f.piece], log: C.tailLog(path.join(C.logDir, f.key.replace("/", "-") + ".log"), 5) })),
+      eta: avg && bp.left ? Math.round(avg * bp.left) : 0,
+      elapsed: st.buildRunning ? Math.round((Date.now() - st.buildStarted) / 1000) : 0,
+      buildRunning: st.buildRunning,
+      paused: st.paused,
+      busy: flow.busy(),
+      job: job ? { label: job.label, active: job.active, code: job.code, lines: job.lines.slice(-60) } : null,
+      checks: st.checks,
+      dev: { active: !!st.dev?.active, url: devUrl },
+      confirm: st.confirm ? { text: paragraphs(st.confirm.text) } : null,
+      primary: p ? p.label : null,
+    };
+  }
+  let timer = null;
+  function broadcast() {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      if (!clients.size) return;
+      const data = `data: ${JSON.stringify(snapshot())}\n\n`;
+      for (const r of clients) r.write(data);
+    }, 150);
+  }
+  C.setOnChange(broadcast);
+
+  // ---------------------------------------------------------------- actions
+  const fire = (fn) => {
+    try {
+      const r = fn();
+      if (r?.catch) r.catch((e) => ((st.msg = String(e.message ?? e)), broadcast()));
+    } catch (e) {
+      st.msg = String(e.message ?? e);
+    }
+  };
+  const planGuard = () => {
+    if (st.plan?.status === "approved") {
+      st.msg = "The plan is approved. Reopen it to edit.";
+      return false;
+    }
+    return true;
+  };
+  const ACTIONS = {
+    go: (a) => go(Number(a.step)),
+    primary: () => primary()?.run(),
+    rescan: () => flow.refreshInbox(),
+    setup: (a) => {
+      const f = { title: String(a.form?.title ?? ""), lang: String(a.form?.lang ?? "en").trim(), accent: String(a.form?.accent ?? "").trim(), widgets: String(a.form?.widgets ?? "where useful"), agent: String(a.form?.agent ?? "claude") };
+      if (!C.WIDGETS.includes(f.widgets) || !C.PRESETS[f.agent]) return void (st.msg = "Unknown option in the form.");
+      const bad = checkForm(f);
+      if (bad) return void (st.msg = bad);
+      if (st.status?.sample && a.confirmReset !== true) return void (st.msg = 'Type "reset" to confirm deleting the sample module.');
+      const err = saveSetupForm(f);
+      if (err) return void (st.msg = err);
+      st.form = null;
+      flow.refresh();
+      flow.refreshInbox();
+      st.msg = "Setup saved.";
+      go(1);
+    },
+    plan: (a) => {
+      const slug = String(a.slug ?? "");
+      const ch = st.plan?.chapters.find((c) => c.slug === slug);
+      if (a.op === "approve") return C.setPlanStatus("approved"), flow.refresh();
+      if (a.op === "reopen") return C.setPlanStatus("draft"), flow.refresh();
+      if (!ch || !planGuard()) return;
+      if (a.op === "rename" && String(a.title ?? "").trim()) C.editPlanRow(slug, ({ cells, head }) => ((cells[head.indexOf("title")] = String(a.title).replace(/[|\n]/g, " ").trim()), cells));
+      else if (a.op === "exam") C.editPlanRow(slug, ({ cells, head }) => ((cells[head.indexOf("exameligible")] = ch.examEligible ? "no" : "yes"), cells));
+      else if (a.op === "drop") C.editPlanRow(slug, () => null);
+      flow.refresh();
+    },
+    pause: () => (st.paused = true),
+    resume: () => (st.paused = false),
+    stop: () => ((st.stop = true), (st.paused = false), C.killJob(st.job, "stopped by you"), (st.msg = "Stopping...")),
+    skip: () => st.buildRunning && ((st.skipCurrent = true), C.killJob(st.job, "skipped by you")),
+    stopjob: () => C.killJob(st.job, "stopped by you"),
+    review: () => flow.needAgent(flow.runReview),
+    fix: (a) => {
+      const items = a.all ? st.review : (a.indices ?? []).map((i) => st.review?.[i]).filter(Boolean);
+      if (!items?.length) return;
+      flow.needAgent(() => flow.runFix(items, !!a.all));
+    },
+    check: (a) => ["validate", "build"].includes(a.name) && flow.runCheck(a.name),
+    site: () => flow.toggleSite(),
+    confirm: (a) => {
+      const c = st.confirm;
+      st.confirm = null;
+      if (!c) return;
+      if (a.yes) c.onYes();
+      else st.msg = "Cancelled.";
+    },
+  };
+
+  // Save one uploaded file into the inbox. rel may hold folders (a dropped folder); it can never leave the inbox.
+  function uploadTarget(rel) {
+    const parts = rel.split(/[\\/]+/).filter((x) => x && x !== ".");
+    if (!parts.length || parts.some((x) => x === ".." || x.startsWith("."))) return null;
+    const base = path.resolve(C.inboxDir);
+    let target = path.resolve(base, ...parts);
+    if (!target.startsWith(base + path.sep)) return null;
+    for (let i = 2; fs.existsSync(target); i++) target = path.resolve(base, ...parts.slice(0, -1), parts.at(-1).replace(/(\.[^.]*)?$/, ` (${i})$1`));
+    return target;
+  }
+
+  // ---------------------------------------------------------------- http
+  const hostOk = (req) => {
+    const h = req.headers.host ?? "";
+    if (!(h === `127.0.0.1:${actualPort}` || h === `localhost:${actualPort}`)) return false;
+    const o = req.headers.origin;
+    return !o || o === `http://${h}`;
+  };
+  const json = (res, code, obj) => {
+    res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify(obj));
+  };
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, "http://x");
+    if (!hostOk(req)) return json(res, 403, { error: "bad host" });
+    if (url.pathname === "/favicon.ico") {
+      res.writeHead(204);
+      return res.end();
+    }
+    const given = req.headers["x-fill-token"] ?? url.searchParams.get("t");
+    if (given !== token) {
+      res.writeHead(403, { "content-type": "text/plain" });
+      return res.end("Open the link printed in your terminal. It carries a one-time token.");
+    }
+    if (req.method === "GET" && url.pathname === "/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:" });
+      return res.end(fs.readFileSync(PAGE));
+    }
+    if (req.method === "GET" && url.pathname === "/api/state") return json(res, 200, snapshot());
+    if (req.method === "GET" && url.pathname === "/api/events") {
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+      res.write(`data: ${JSON.stringify(snapshot())}\n\n`);
+      clients.add(res);
+      req.on("close", () => clients.delete(res));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/upload") {
+      const target = uploadTarget(url.searchParams.get("name") ?? "");
+      if (!target) return json(res, 400, { error: "bad file name" });
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      const out = fs.createWriteStream(target);
+      req.pipe(out);
+      out.on("finish", () => {
+        flow.refreshInbox();
+        broadcast();
+        json(res, 200, { ok: true });
+      });
+      out.on("error", (e) => json(res, 500, { error: e.message }));
+      req.on("aborted", () => out.destroy());
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/action") {
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 1e6) return json(res, 413, { error: "too large" });
+      }
+      let a;
+      try {
+        a = JSON.parse(body || "{}");
+      } catch {
+        return json(res, 400, { error: "bad json" });
+      }
+      const fn = Object.hasOwn(ACTIONS, a.name) ? ACTIONS[a.name] : null;
+      if (!fn) return json(res, 400, { error: "unknown action" });
+      st.msg = a.name === "go" || a.name === "rescan" ? st.msg : "";
+      fire(() => fn(a));
+      broadcast();
+      return json(res, 200, { ok: true });
+    }
+    json(res, 404, { error: "not found" });
+  });
+  let actualPort = port;
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", resolve);
+  });
+  actualPort = server.address().port;
+
+  // Watch the inbox and keep live logs moving.
+  setInterval(() => {
+    if (st.step === 1 && !flow.busy() && flow.refreshInbox()) broadcast();
+    else if (st.job?.active) broadcast();
+  }, 1500).unref();
+
+  const quit = (code) => {
+    for (const j of [st.job, st.dev]) C.killJob(j, "quit");
+    for (const [k, v] of Object.entries(st.taskState)) if (v === "running") delete st.taskState[k];
+    C.saveState(st);
+    C.releaseLock();
+    process.exit(code);
+  };
+  process.on("SIGINT", () => quit(130));
+  process.on("SIGTERM", () => quit(143));
+  process.on("uncaughtException", (e) => {
+    for (const j of [st.job, st.dev]) C.killJob(j, "crash");
+    C.releaseLock();
+    console.error(e);
+    process.exit(1);
+  });
+
+  const link = `http://127.0.0.1:${actualPort}/?t=${token}`;
+  console.log("Fill module, in your browser:\n\n  " + link + "\n\nPress Ctrl+C here to stop. Finished work is kept.");
+  if (open) flow.openUrl(link);
+  return { link, server, st, quit };
+}

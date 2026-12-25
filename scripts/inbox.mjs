@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Usage: npm run inbox [-- --json]
+// Usage: npm run inbox [-- --json] [--no-extract]
 // Lists every file in sources/inbox/ with its type, size, page count and the first lines of text,
 // so the intake agent can sort the files by content instead of guessing from the names.
-// Read-only. Uses pdfinfo/pdftotext and unzip when they are installed; skips the text sample otherwise.
+// First unpacks any .zip in the inbox (see scripts/archives.mjs; --no-extract skips this). Otherwise read-only. Uses pdfinfo/pdftotext and unzip when they are installed; skips the text sample otherwise.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = path.resolve(import.meta.dirname, "..");
+import { extractInboxArchives } from "./archives.mjs";
 const inbox = path.join(root, "sources", "inbox");
 const asJson = process.argv.includes("--json");
 
@@ -60,6 +61,11 @@ function describe(file) {
   return info;
 }
 
+if (!process.argv.includes("--no-extract")) {
+  const r = extractInboxArchives();
+  for (const x of r.extracted) console.error(`extracted ${x.zip} -> sources/inbox/${x.folder}/ (${x.files} files)`);
+  for (const x of r.failed) console.error(`could not extract ${x.zip}: ${x.reason}`);
+}
 if (!fs.existsSync(inbox)) {
   console.error("sources/inbox/ does not exist. Run: npm run init");
   process.exit(1);
