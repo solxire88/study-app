@@ -220,7 +220,7 @@ function screenSetup() {
       <input type="text" id="f-title" value="${esc(f.title)}" maxlength="80" autocomplete="off" aria-describedby="h-title${err.title ? " e-title" : ""}"${err.title ? ' aria-invalid="true"' : ""}>
       ${err.title ? `<p class="err" id="e-title">Problem: ${esc(err.title)}</p>` : ""}</div>
     <fieldset class="fld"><legend>Coding agent</legend><p class="hint">It writes the lessons from your files. It runs on this computer.</p>
-      <div class="opts cards">${agents.map((a) => radio("agent", a.name, f.agent === a.name, `<span>${esc(AGENT_NAME[a.name] || a.name)}</span><small class="${a.installed ? "ok" : "warn"}">${a.installed ? "Installed" : "Not found"}${a.name !== "claude" ? ", less tested" : ""}</small>`)).join("")}</div>
+      <div class="opts cards">${agents.map((a) => radio("agent", a.name, f.agent === a.name, `<span>${esc(AGENT_NAME[a.name] || a.name)}</span><small class="${a.installed ? "ok" : "warn"}">${a.installed ? "Installed" : "Not found"}</small>`)).join("")}</div>
       <p class="hint" style="margin:.75rem 0 .25rem"><label for="f-model">Model (optional)</label></p>
       <input type="text" id="f-model" style="max-width:26rem" value="${esc(f.model || "")}" placeholder="${esc(S.options.modelHints[f.agent] || "")}" autocomplete="off" spellcheck="false" aria-describedby="h-model${err.model ? " e-model" : ""}"${err.model ? ' aria-invalid="true"' : ""}>
       <p class="hint" id="h-model" style="margin-top:.25rem">Leave this empty unless you know you want a different model. The agent then uses its own default.</p>

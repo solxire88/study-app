@@ -67,7 +67,6 @@ function screenSetup() {
   lines.push(L(bold("Agents on this computer")));
   for (const k of Object.keys(C.PRESETS)) lines.push(L(`  ${k.padEnd(8)}`, C.onPath(k) ? ok("installed") : warn("not found"), C.onPath(k) ? "" : dim("   install: " + C.INSTALL[k])));
   if (!C.onPath(f.agent)) lines.push(L(""), L(warn(`  "${f.agent}" is not installed. You can finish setup now, but install it before you sort your files (the next step).`)));
-  if (f.agent !== "claude") lines.push(L(dim("  Only the claude preset was tested. For the others, check the flags in the settings file.")));
   if (st.status?.sample) lines.push(L(""), L(warn("  The example course is still here. Your course replaces it after you type reset.")));
   const cont = st.sel === FIELDS.length;
   lines.push(L(""), L(t(`${cont ? ">" : " "} Save and continue`, cont ? S.inv : S.bold)));

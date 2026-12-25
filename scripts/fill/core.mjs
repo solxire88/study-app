@@ -29,7 +29,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // ------------------------------------------------------------------------------------------
-// Agent command. `{prompt}` becomes ONE argument (no shell). Only the claude preset was tested.
+// Agent command. `{prompt}` becomes ONE argument (no shell).
 export const PRESETS = {
   claude: "claude -p {prompt} --dangerously-skip-permissions",
   codex: "codex exec --full-auto {prompt}",
