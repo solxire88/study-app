@@ -12,6 +12,7 @@ import { Sidebar } from "@/engine/components/sidebar";
 import { SidebarToggle } from "@/engine/components/sidebar-toggle";
 import { Toaster } from "@/engine/components/toaster";
 import { RememberPage } from "@/engine/components/continue";
+import { SiteFooter } from "@/engine/components/site-footer";
 import { MobileTabBar, MobileTopBar } from "@/engine/components/mobile-nav";
 
 export function generateMetadata(): Metadata {
@@ -57,6 +58,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
               <main id="main" tabIndex={-1} className="min-h-dvh outline-none">
                 {children}
               </main>
+              <SiteFooter />
             </div>
             <MobileTabBar />
             <Toaster />

@@ -33,7 +33,7 @@ export function Formula({ label, tex: src, children }: { label?: string; tex: st
   return (
     <figure className="m-0 min-w-0 break-inside-avoid rounded-xl border bg-background px-[18px] py-4">
       {label ? <figcaption className="mb-1.5 text-[13.5px] leading-snug font-medium text-foreground">{label}</figcaption> : null}
-      <div className="overflow-x-auto py-1 text-center text-[1.15rem] print:overflow-visible print:text-[1.05rem] [&_.katex-display]:my-1" dangerouslySetInnerHTML={{ __html: tex(src, true) }} />
+      <div className="relative overflow-x-auto py-1 text-center text-[1.15rem] print:overflow-visible print:text-[1.05rem] [&_.katex-display]:my-1" dangerouslySetInnerHTML={{ __html: tex(src, true) }} />
       {children ? <div className="doc-tight mt-1 text-[13px] text-muted-foreground [&_p]:text-muted-foreground">{children}</div> : null}
     </figure>
   );
