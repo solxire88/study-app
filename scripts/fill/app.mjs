@@ -5,7 +5,7 @@ import * as C from "./core.mjs";
 import { S, t, L, ok, bad, warn, dim, bold, accent, paint, rule, bar, wrap, mmss, makeDecoder } from "./term.mjs";
 import { newState, createFlow, checkForm, saveSetupForm, STEPS } from "./flow.mjs";
 
-const FIELDS = ["title", "lang", "accent", "widgets", "agent"];
+const FIELDS = ["title", "lang", "accent", "widgets", "agent", "model"];
 
 const st = newState();
 
@@ -46,13 +46,14 @@ function applySetup() {
 // ------------------------------------------------------------------------------------------
 // Screens. Each returns { lines, primary, secondary, keys, count, scrollable, help }.
 function screenSetup() {
-  const f = st.form ?? { title: "", lang: "en", accent: "", widgets: "where useful", agent: "claude" };
+  const f = st.form ?? { title: "", lang: "en", accent: "", widgets: "where useful", agent: "claude", model: "" };
   const rows = [
     ["Module title", f.title || dim("(required)"), "Enter to type"],
     ["Language", f.lang, "course language, for example en or fr"],
     ["Accent colour", f.accent || "default", "optional hex like #3d5af1"],
     ["Widgets in solutions", f.widgets, "Enter to change"],
     ["Coding agent", f.agent, "Enter to change"],
+    ["Model", f.model || dim("(agent default)"), C.MODEL_HINT[f.agent] ?? "optional"],
   ];
   const lines = [L(bold("Set up your module")), L(dim("A few answers once. You can change them later in .claude/module.settings.json.")), L("")];
   rows.forEach(([name, value, hint], i) => {
@@ -70,7 +71,7 @@ function screenSetup() {
   return {
     lines,
     count: FIELDS.length + 1,
-    primary: { label: cont ? "Save and continue" : ["Edit", "Edit", "Edit", "Change", "Change"][st.sel], run: () => setupEnter() },
+    primary: { label: cont ? "Save and continue" : ["Edit", "Edit", "Edit", "Change", "Change", "Edit"][st.sel], run: () => setupEnter() },
     secondary: [["c", "Save and continue"]],
     keys: { c: () => applySetup() },
     help: ["Fill the form, then choose Save and continue.", "up/down moves, Enter edits or changes the highlighted row."],
@@ -79,9 +80,9 @@ function screenSetup() {
 function setupEnter() {
   const f = st.form;
   const i = st.sel;
-  if (i === 0 || i === 1 || i === 2) {
+  if (i === 0 || i === 1 || i === 2 || i === 5) {
     const key = FIELDS[i];
-    st.input = { label: ["Module title", "Language code", "Accent colour (hex, empty for default)"][i], value: f[key], onSubmit: (v) => (f[key] = v.trim()) };
+    st.input = { label: ["Module title", "Language code", "Accent colour (hex, empty for default)", "", "", "Model name (empty for the agent default)"][i], value: f[key], onSubmit: (v) => (f[key] = v.trim()) };
   } else if (i === 3) f.widgets = cycle(C.WIDGETS, f.widgets);
   else if (i === 4) f.agent = cycle(Object.keys(C.PRESETS), f.agent);
   else applySetup();
@@ -447,6 +448,7 @@ export function printPlan() {
   const todo = C.buildTasks(status).filter((x) => x.applicable && !x.filled);
   const a = C.agentConfig();
   console.log(`Agent: ${a.preset}  ${a.template}`);
+  console.log(`Model: ${a.model || "(agent default)"}`);
   console.log(`Binary on PATH: ${C.onPath(C.agentBin()) ? "yes" : "NO"}   Consent remembered: ${C.hasConsent() ? "yes" : "no"}`);
   console.log(`Plan: ${status.plan}   Inbox files: ${status.inbox}   Tasks to run: ${todo.length}`);
   for (const x of todo) console.log(`  ${x.key}`);

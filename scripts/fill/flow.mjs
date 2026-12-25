@@ -44,6 +44,7 @@ export function checkForm(f) {
   if (!f.title.trim()) return "Give the module a title first.";
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$/.test(f.lang)) return "Language must be a code like en, fr or pt-BR.";
   if (f.accent && !/^#[0-9a-fA-F]{6}$/.test(f.accent)) return "Accent must be a hex colour like #3d5af1, or empty.";
+  if (f.model && !C.MODEL_RE.test(f.model)) return "Model name has a character that is not allowed. Use letters, digits and . _ : / - only, or leave it empty.";
   return null;
 }
 // Run init.mjs with the form. Returns an error text, or null on success.
@@ -53,6 +54,7 @@ export function saveSetupForm(f) {
   const r = spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" });
   if (r.status !== 0) return "Setup failed: " + C.stripAnsi(r.stderr || r.stdout).trim().split("\n").pop();
   if (C.loadSettings()?.agent?.preset !== f.agent) C.setAgentPreset(f.agent);
+  if ((C.loadSettings()?.agent?.model ?? "") !== (f.model ?? "")) C.setAgentModel(f.model ?? "");
   return null;
 }
 
@@ -90,6 +92,7 @@ export function createFlow(st, hooks) {
       accent: s.accent ?? "",
       widgets: s.widgets ?? "where useful",
       agent: s.agent?.preset ?? installed ?? cfg.preset,
+      model: s.agent?.model ?? "",
     };
   }
   const setupDone = () => !!st.status?.settings && !st.status.sample;

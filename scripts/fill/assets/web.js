@@ -149,18 +149,19 @@ $("pickDir").addEventListener("change", (e) => { upload([...e.target.files].map(
 const LANGS = [["en", "English"], ["fr", "Français"], ["es", "Español"], ["pt-BR", "Português (Brasil)"], ["de", "Deutsch"], ["it", "Italiano"], ["nl", "Nederlands"], ["tr", "Türkçe"], ["ru", "Русский"], ["ar", "العربية"], ["zh", "中文"], ["ja", "日本語"]];
 const ACCENTS = [["", "Default"], ["#9D215A", "Madder"], ["#3D5AF1", "Blue"], ["#0F766E", "Teal"], ["#2F6B3B", "Green"], ["#A15C07", "Amber"], ["#6D3FC0", "Violet"], ["#44546A", "Slate"]];
 const WIDGET_HELP = { "where useful": "Only where seeing it move teaches something.", "every exercise": "Every worked solution gets one.", none: "Plain text and figures only." };
-const AGENT_NAME = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI" };
+const AGENT_NAME = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI", opencode: "OpenCode", copilot: "GitHub Copilot CLI" };
 
 function formErrors(f) {
   const e = {};
   if (!f.title.trim()) e.title = "Give the module a title.";
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$/.test(f.lang)) e.lang = "Use a code like en, fr or pt-BR.";
   if (f.accent && !HEX.test(f.accent)) e.accent = "Use a hex colour like #3D5AF1, or pick one above.";
+  if (f.model && !/^[A-Za-z0-9][A-Za-z0-9._:\/@\[\]-]{0,79}$/.test(f.model)) e.model = "Use letters, digits and . _ : / - only.";
   return e;
 }
 function screenSetup() {
   if (!local.form && S.form) local.form = { ...S.form };
-  const f = local.form || { title: "", lang: "en", accent: "", widgets: "where useful", agent: "claude" };
+  const f = local.form || { title: "", lang: "en", accent: "", widgets: "where useful", agent: "claude", model: "" };
   const err = local.tried ? formErrors(f) : {};
   const knownLang = LANGS.some(([c]) => c === f.lang);
   const knownAcc = ACCENTS.some(([c]) => c.toLowerCase() === (f.accent || "").toLowerCase());
@@ -188,6 +189,10 @@ function screenSetup() {
       <div class="opts seg">${S.options.widgets.map((w) => radio("widgets", w, f.widgets === w, `<span>${esc(w)}</span>`)).join("")}</div></fieldset>
     <fieldset class="fld"><legend>Coding agent</legend><p class="hint">It writes the lessons from your files. It runs on this computer.</p>
       <div class="opts cards">${agents.map((a) => radio("agent", a.name, f.agent === a.name, `<span>${esc(AGENT_NAME[a.name] || a.name)}</span><small class="${a.installed ? "ok" : "warn"}">${a.installed ? "Installed" : "Not found"}${a.name !== "claude" ? ", less tested" : ""}</small>`)).join("")}</div>
+      <p class="hint" style="margin:.75rem 0 .25rem"><label for="f-model">Model (optional)</label></p>
+      <input type="text" class="small" id="f-model" value="${esc(f.model || "")}" placeholder="${esc(S.options.modelHints[f.agent] || "")}" autocomplete="off" spellcheck="false"${err.model ? ' aria-invalid="true" aria-describedby="e-model"' : ""}>
+      <p class="hint" style="margin-top:.25rem">Empty uses the agent's own default.</p>
+      ${err.model ? `<p class="err" id="e-model">${esc(err.model)}</p>` : ""}
       ${cur && !cur.installed ? `<div class="cmd"><code>${esc(cur.install)}</code><button class="btn sm" data-copy="${esc(cur.install)}" data-what="the install command">Copy</button></div><p class="hint" style="margin-top:.25rem">Install it any time before Build. You can finish setup now.</p>` : ""}</fieldset>
     ${S.sample ? `<div class="note warn"><strong>The sample module is still here.</strong> Saving deletes it: chapters, exam and sample widgets. Type <code>reset</code> to allow that.<br><input type="text" class="small" id="f-reset" value="${esc(local.reset)}" placeholder="reset" aria-label="Type reset to confirm" autocomplete="off" style="margin-top:.5rem"></div>` : ""}
     <button class="btn primary" data-do="save-setup">Save and continue</button>
@@ -467,6 +472,7 @@ document.addEventListener("input", (e) => {
   if (id === "f-title") local.form.title = e.target.value;
   else if (id === "f-lang") local.form.lang = e.target.value.trim();
   else if (id === "f-accent") local.form.accent = e.target.value.trim();
+  else if (id === "f-model") local.form.model = e.target.value.trim();
   else return;
   render();
 });

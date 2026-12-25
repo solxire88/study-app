@@ -116,7 +116,7 @@ highlighted next action**, so you never need to know the pipeline:
 
 The agent runs headless with no permission prompts, so the flow asks once and remembers the answer for that agent
 command. The command is a template in `.claude/module.settings.json` under `agent` (presets `claude`, `codex`,
-`gemini`; only `claude` was tested). `npm run fill -- --plan` prints the task list without starting anything.
+`gemini`, `opencode`, `copilot`; only `claude` was tested). Setup also has an optional model field (saved as `agent.model`, passed with the agent's own flag such as `--model`; empty uses the agent default). `npm run fill -- --plan` prints the task list without starting anything.
 Logs go to `.fill-logs/`. It never commits, pushes or deploys. `npm run test:fill` runs a keyboard-driven test
 and a browser-API test with a fake agent (needs Python 3).
 

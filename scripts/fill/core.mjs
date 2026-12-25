@@ -33,12 +33,20 @@ export const PRESETS = {
   claude: "claude -p {prompt} --dangerously-skip-permissions",
   codex: "codex exec --full-auto {prompt}",
   gemini: "gemini -p {prompt} --yolo",
+  opencode: "opencode run --auto {prompt}",
+  copilot: "copilot -p {prompt} --allow-all-tools --no-ask-user",
 };
 export const INSTALL = {
   claude: "npm install -g @anthropic-ai/claude-code",
   codex: "npm install -g @openai/codex",
   gemini: "npm install -g @google/gemini-cli",
+  opencode: "npm install -g opencode-ai",
+  copilot: "npm install -g @github/copilot",
 };
+// Flag that picks the model, per agent. Empty model = the agent's own default. Not used with a custom command.
+export const MODEL_FLAG = { claude: "--model", codex: "-m", gemini: "-m", opencode: "-m", copilot: "--model" };
+export const MODEL_HINT = { claude: "e.g. opus, sonnet or claude-sonnet-5-5", codex: "e.g. gpt-5-codex", gemini: "e.g. gemini-2.5-pro", opencode: "provider/model, e.g. anthropic/claude-sonnet-5-5", copilot: "e.g. claude-sonnet-4.5" };
+export const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:\/@\[\]-]{0,79}$/;
 export const WIDGETS = ["where useful", "every exercise", "none"];
 
 export function tokenize(cmd) {
@@ -64,7 +72,7 @@ export function saveSettings(patch) {
 export function agentConfig() {
   const a = loadSettings()?.agent ?? {};
   const preset = a.preset && PRESETS[a.preset] ? a.preset : (Object.keys(PRESETS).find((k) => onPath(k)) ?? "claude");
-  return { preset, template: a.command || PRESETS[preset], timeoutMin: a.timeoutMin ?? 45 };
+  return { preset, model: a.model || "", template: a.command || PRESETS[preset], timeoutMin: a.timeoutMin ?? 45 };
 }
 export function setAgentPreset(preset) {
   const s = loadSettings();
@@ -74,7 +82,22 @@ export function setAgentPreset(preset) {
   return saveSettings({ agent });
 }
 export const agentBin = () => tokenize(agentConfig().template)[0];
-export const agentArgv = (prompt) => tokenize(agentConfig().template).map((p) => (p === "{prompt}" ? prompt : p));
+export function setAgentModel(model) {
+  const s = loadSettings();
+  if (!s) return false;
+  const agent = { ...(s.agent ?? {}) };
+  if (model) agent.model = model;
+  else delete agent.model;
+  return saveSettings({ agent });
+}
+export function agentArgv(prompt) {
+  const c = agentConfig();
+  const parts = tokenize(c.template);
+  const flag = MODEL_FLAG[c.preset];
+  // The model flag goes just before the prompt, after any subcommand (opencode run -m x ...).
+  if (c.model && flag && c.template === PRESETS[c.preset] && MODEL_RE.test(c.model)) parts.splice(Math.max(1, parts.indexOf("{prompt}")), 0, flag, c.model);
+  return parts.map((p) => (p === "{prompt}" ? prompt : p));
+}
 
 // Consent is remembered per clone for one exact command, in a gitignored file.
 export const hasConsent = () => readJson(consentFile)?.command === agentConfig().template;

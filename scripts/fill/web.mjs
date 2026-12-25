@@ -108,8 +108,8 @@ export async function startWeb({ port = 0, open = true } = {}) {
       sample: !!s?.sample,
       setupDone: flow.setupDone(),
       form: st.form,
-      options: { widgets: C.WIDGETS, agents: Object.keys(C.PRESETS).map((k) => ({ name: k, installed: C.onPath(k), install: C.INSTALL[k] ?? "" })) },
-      agent: { preset: cfg.preset, template: cfg.template.replace("{prompt}", "<task>"), installed: C.onPath(C.agentBin()), consent: C.hasConsent() },
+      options: { widgets: C.WIDGETS, modelHints: C.MODEL_HINT, agents: Object.keys(C.PRESETS).map((k) => ({ name: k, installed: C.onPath(k), install: C.INSTALL[k] ?? "" })) },
+      agent: { preset: cfg.preset, model: cfg.model, template: cfg.template.replace("{prompt}", "<task>"), installed: C.onPath(C.agentBin()), consent: C.hasConsent() },
       savedSettings: { title: settings.title ?? "", lang: settings.lang ?? "en" },
       inbox: st.inbox.map((f) => ({ ...C.describeFile(f), ext: f.ext ?? "", kb: f.kb ?? 0, sample: (f.sample ?? "").slice(0, 200) })),
       unpackFailed: [...C.archiveFailed].map(([zip, reason]) => ({ zip, reason })),
@@ -166,7 +166,7 @@ export async function startWeb({ port = 0, open = true } = {}) {
     primary: () => primary()?.run(),
     rescan: () => flow.refreshInbox(),
     setup: (a) => {
-      const f = { title: String(a.form?.title ?? ""), lang: String(a.form?.lang ?? "en").trim(), accent: String(a.form?.accent ?? "").trim(), widgets: String(a.form?.widgets ?? "where useful"), agent: String(a.form?.agent ?? "claude") };
+      const f = { title: String(a.form?.title ?? ""), lang: String(a.form?.lang ?? "en").trim(), accent: String(a.form?.accent ?? "").trim(), widgets: String(a.form?.widgets ?? "where useful"), agent: String(a.form?.agent ?? "claude"), model: String(a.form?.model ?? "").trim() };
       if (!C.WIDGETS.includes(f.widgets) || !C.PRESETS[f.agent]) return void (st.msg = "Unknown option in the form.");
       const bad = checkForm(f);
       if (bad) return void (st.msg = bad);
