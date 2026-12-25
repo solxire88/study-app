@@ -23,7 +23,7 @@ export function Formulas({ title, children }: { title?: string; children?: React
   return (
     <section id={anchor(title)} className="@container my-6 scroll-mt-6">
       {title ? <h2 className={heading}>{title}</h2> : null}
-      <div className="grid gap-3.5 @md:grid-cols-2 @3xl:grid-cols-3 print:grid-cols-3">{children}</div>
+      <div className="grid grid-cols-1 gap-3.5 @md:grid-cols-2 @3xl:grid-cols-3 print:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -31,7 +31,7 @@ export function Formulas({ title, children }: { title?: string; children?: React
 /** One formula card: label + KaTeX display + optional short note (children). */
 export function Formula({ label, tex: src, children }: { label?: string; tex: string; children?: React.ReactNode }) {
   return (
-    <figure className="m-0 break-inside-avoid rounded-xl border bg-background px-[18px] py-4">
+    <figure className="m-0 min-w-0 break-inside-avoid rounded-xl border bg-background px-[18px] py-4">
       {label ? <figcaption className="mb-1.5 text-[13.5px] leading-snug font-medium text-foreground">{label}</figcaption> : null}
       <div className="overflow-x-auto py-1 text-center text-[1.15rem] print:overflow-visible print:text-[1.05rem] [&_.katex-display]:my-1" dangerouslySetInnerHTML={{ __html: tex(src, true) }} />
       {children ? <div className="doc-tight mt-1 text-[13px] text-muted-foreground [&_p]:text-muted-foreground">{children}</div> : null}

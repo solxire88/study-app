@@ -21,7 +21,7 @@ git commit -am "Update engine from template"
 ```
 
 `update-engine` replaces only the template-owned files: `/engine`, `/app`, `/scripts`, the root config
-files, `CLAUDE.md`, `README.md`, `components/interactive/builtin.ts`, the built-in widgets it imports and
+files, `CLAUDE.md`, `README.md`, `components/interactive/builtin.ts`, the template's `docs/` pages and images (added and refreshed, never deleted), the built-in widgets it imports and
 the widget helpers in `components/interactive/lib/`.
 It never touches `/content`, `/public/content`, `components/interactive/registry.ts` or your own widgets,
 so it cannot conflict with module content. Undo with `git reset --hard HEAD` before committing.

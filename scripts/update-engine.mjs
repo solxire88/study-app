@@ -2,7 +2,8 @@
 // Usage: npm run update-engine [remote] [branch]        (defaults: template main)
 // Pulls the template-owned files from the template repo into this module clone:
 //   /engine, /app, /scripts, root config files, CLAUDE.md, README.md,
-//   components/interactive/builtin.ts, the built-in widget files it imports, and components/interactive/lib/.
+//   components/interactive/builtin.ts, the built-in widget files it imports, components/interactive/lib/,
+//   and the template's docs/ pages and images (added and refreshed, never deleted: a clone may keep its own).
 // Never touches /content, /public/content, components/interactive/registry.ts or your own widgets.
 // Works whether the clone shares git history with the template or not (e.g. GitHub "Use this template").
 // One-time setup in a clone: git remote add template <url-or-path-of-the-template-repo>
@@ -64,6 +65,8 @@ if (tryGit("rev-parse", "--verify", "--quiet", ref) === null) fail(`${remote}/${
 const upstream = new Set(lines(git("ls-tree", "-r", "--name-only", ref, "--", ...TEMPLATE_DIRS)));
 const upstreamAll = new Set(lines(git("ls-tree", "-r", "--name-only", ref)));
 for (const f of TEMPLATE_FILES) if (upstreamAll.has(f)) upstream.add(f);
+// docs/ holds the pages and images the README links to. Refresh them, but leave a clone's own docs alone.
+for (const f of upstreamAll) if (f.startsWith("docs/")) upstream.add(f);
 
 // Built-in widgets: whatever the template's builtin.ts imports.
 const builtinSrc = tryGit("show", `${ref}:components/interactive/builtin.ts`) ?? "";
