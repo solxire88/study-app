@@ -285,6 +285,51 @@ designs["updates"] = { h: 1800, html: async () => {
 `);
 } };
 
+/* 6. Architecture, second version: the build as a left-to-right flow, the zones underneath */
+designs["architecture-v2"] = { h: 1800, html: async () => {
+  const step = async (n, ic, t, d, cls = "") => `<div class="s ${cls}"><div class="st"><span class="sn">${n}</span>${await icon(ic, 26)}</div><b>${t}</b><p>${d}</p></div>`;
+  const zone = async (ic, name, paths, who, text, cls = "") => `<div class="z ${cls}"><div class="zi">${await icon(ic, 24)}</div><span class="chip ${cls === "lock" ? "dk" : cls === "own" ? "a" : ""}">${who}</span><b>${name}</b><div class="mono zp">${paths}</div><p>${text}</p></div>`;
+  const ar = `<div class="ar">${await icon("arrow-right", 28, "#9aa3d9")}</div>`;
+  return page(`
+<div class="head"><h1>Content in,<br>static site out.</h1><p class="lede">The engine never changes between modules. Everything a module owns sits in two folders.</p></div>
+<div class="ct">What happens on build</div>
+<div class="flow">
+  ${await step(1, "files", "Your files", "MDX, JSON and images in <code>content/</code>.")}${ar}
+  ${await step(2, "shield-check", "Validate", "Zod schemas for every file, then every MDX string is compiled. Any error stops the build.", "acc")}${ar}
+  ${await step(3, "cog", "Engine renders", "Next.js static export with an MDX pipeline, KaTeX math, the widget registry and the screens.", "eng")}${ar}
+  ${await step(4, "folder-output", "out/", "Plain HTML, CSS and JS. No server, no backend.")}${ar}
+  ${await step(5, "globe", "Any static host", "Upload the folder, or open it offline. Progress, marks, cards and theme stay in the browser.")}
+</div>
+<div class="ct" style="margin-top:56px">Where things live</div>
+<div class="zones">
+  ${await zone("file-text", "Content", "content/<br>public/content/", "You write", "Lessons, quizzes, cards, exercises, images. Never touched by updates.", "own")}
+  ${await zone("puzzle", "Extension zone", "components/interactive/*<br>registry.ts", "You write", "Your own widgets, one per file, registered by name.", "own")}
+  ${await zone("package", "Template-owned", "components/interactive/<br>builtin.ts  lib/", "Template", "MathBlock, CodePlayground, StepReveal and the helpers to build new ones.")}
+  ${await zone("lock", "Engine", "engine/  app/<br>scripts/  root config", "Locked", "Loader, schemas, MDX pipeline, screens, components, styles. Refreshed by <span style=\"white-space:nowrap\">update-engine</span>.", "lock")}
+  ${await zone("bot", "AI helpers", ".claude/<br>sources/", "Clone-owned", "Skills, agents, commands, settings and your course files.")}
+</div>
+<div class="stack">${["Next.js 16", "React 19", "Tailwind 4", "MDX", "KaTeX", "Zod", "TypeScript"].map((t) => `<span class="chip">${t}</span>`).join("")}</div>`, `
+.ct{font-size:19px;font-weight:600;margin-bottom:18px}
+.flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr}
+.ar{display:flex;align-items:center;justify-content:center}
+.s{border:1px solid var(--border);border-radius:18px;padding:22px 20px 24px}
+.s.acc{background:var(--asoft);border-color:var(--aborder)}
+.s.eng{background:var(--dark);border-color:var(--dark);color:var(--dfg)}
+.st{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;color:var(--accent)}.eng .st{color:var(--dacc)}
+.sn{font-family:"Source Serif 4",serif;font-weight:700;font-size:38px;line-height:1;color:var(--fg)}.eng .sn{color:var(--dfg)}
+.s b{display:block;font-size:21px;font-weight:600;margin-bottom:8px}.s p{font-size:16px;line-height:1.5;color:var(--prose)}.eng p{color:var(--dmuted)}
+.s code{font-family:"JetBrains Mono",monospace;font-size:13.5px;color:var(--accent)}
+.zones{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.z{border:1px solid var(--border);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;align-items:flex-start}
+.z.own{background:var(--asoft);border-color:var(--aborder)}.z.lock{border-color:#c9cdd6;border-width:2px;padding:21px 19px}
+.zi{width:48px;height:48px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;margin-bottom:18px}.own .zi{background:#fff;color:var(--accent)}
+.own .chip{background:#fff}
+.z b{font-size:20px;font-weight:600;margin:14px 0 8px}
+.zp{font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:10px;overflow-wrap:anywhere}.z p{font-size:15.5px;line-height:1.5;color:var(--prose)}
+.stack{display:flex;gap:10px;justify-content:center;margin-top:40px;padding-top:30px;border-top:1px solid var(--border)}
+`);
+} };
+
 const only = process.argv.slice(2);
 for (const [name, d] of Object.entries(designs)) {
   if (only.length && !only.includes(name)) continue;
